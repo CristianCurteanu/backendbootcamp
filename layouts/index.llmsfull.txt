@@ -8,5 +8,5 @@
 ## {{ .Title }}
 
 Source: {{ .Permalink }}
-{{ .Plain | replaceRE `\n{3,}` "\n\n" }}
+{{ partial "utils/clean-markdown.html" . | replaceRE `\n{3,}` "\n\n" }}
 {{ end }}{{ end }}

@@ -1,316 +1,133 @@
 ---
-title: 'Python Syntax Fundamentals'
-linkTitle: 'Syntax Fundamentals'
+title: "Syntax Basics"
+linkTitle: "Syntax Basics"
+description: "Learn the rules Python uses to read your code: indentation, statements, comments, names and keywords, and how to read a syntax error message."
 weight: 3
 ---
 
-Python's syntax is designed to be readable and straightforward, making it an excellent language for beginners. Understanding the fundamental syntax rules is your first step toward writing effective Python code.
+{{< part "concept" "Why syntax rules matter" >}}
 
-## Indentation
+**Syntax** is the set of rules that decides what counts as a valid program. The interpreter is strict: one wrong character and nothing runs. Python also differs from many languages in one important way: **indentation is part of the syntax**. Other languages use braces `{}` to group code. Python uses the **spaces at the start of a line**, so the code you see is the structure that runs.
 
-Unlike many programming languages that use braces `{}` to define blocks of code, Python uses indentation. This enforces clean, readable code but requires consistency.
+The main rules:
+- A **statement** is one instruction, normally one line. A colon `:` at the end of a line (such as `if x > 0:`) opens a **block**, and the lines of the block are indented by the same amount, by convention **4 spaces**.
+- **Comments** start with `#` and are ignored. They explain *why*, because the code already shows *what*.
+- Names are **case-sensitive**: `total` and `Total` are different. Names use letters, digits and underscores, and cannot start with a digit.
+- **Keywords** such as `if`, `for`, `class` and `return` have a fixed meaning and cannot be used as names.
+- The style guide **PEP 8** says: `snake_case` for variables and functions, `CapitalizedWords` for classes, `UPPER_CASE` for constants.
 
-```python
-# Correct indentation
-if True:
-    print("This is indented correctly")
-    if True:
-        print("This is a nested block")
+{{< part "code" "Blocks, comments, names and keywords" >}}
 
-# Incorrect indentation will cause errors
-if True:
-print("This will cause an error")  # IndentationError
-```
-
-**Important:**
-Python is strict about indentation. The standard practice is to use 4 spaces for each indentation level. Do not mix tabs and spaces, as this can lead to unexpected errors that are difficult to debug.
-
-## Statements and Lines
-
-In Python, a statement is typically written on a single line:
-
-```python
-print("Hello, World!")
-x = 5
-```
-
-You can place multiple statements on one line using semicolons, though this is not recommended for readability:
-
-```python
-print("Hello"); print("World")  # Valid but not recommended
-```
-
-For long statements, you can spread them across multiple lines using the line continuation character `\` or implicit line continuation within parentheses, brackets, or braces:
-
-```python
-# Using line continuation character
-total = 1 + 2 + 3 + \
-        4 + 5 + 6
-
-# Implicit line continuation (preferred)
-total = (1 + 2 + 3 +
-         4 + 5 + 6)
-
-colors = ['red',
-          'blue',
-          'green']
-```
-
-## Comments
-
-Comments in Python start with the `#` character and extend to the end of the line:
-
-```python
-# This is a comment
-print("Hello")  # This is an inline comment
-```
-
-Python also supports multi-line comments using triple quotes, which are technically multi-line strings but commonly used as comments:
-
-```python
-"""
-This is a multi-line comment.
-It spans multiple lines.
-Python technically treats this as a string that isn't assigned to anything.
-"""
-```
-
-## Case Sensitivity
-
-Python is case-sensitive, meaning that variables, function names, and all identifiers are sensitive to capitalization:
-
-```python
-name = "John"
-Name = "Jane"
-
-print(name)  # Outputs: John
-print(Name)  # Outputs: Jane
-
-# Case sensitivity applies to everything
-print(len("hello"))  # Works
-print(Len("hello"))  # NameError: name 'Len' is not defined
-```
-
-## Keywords
-
-Python has a set of reserved keywords that cannot be used as variable names or identifiers:
-
-```
-False    await     else      import    pass
-None     break     except    in        raise
-True     class     finally   is        return
-and      continue  for       lambda    try
-as       def       from      nonlocal  while
-assert   del       global    not       with
-async    elif      if        or        yield
-```
-
-**Note:**
-To check if a word is a Python keyword, you can use the `keyword` module:
-
-```python
+```python {output=auto}
 import keyword
-print(keyword.iskeyword("if"))  # True
-print(keyword.iskeyword("name"))  # False
+
+# A comment explains why, not what.
+price = 20          # a name bound to a value
+quantity = 3
+
+if quantity > 2:    # the colon opens a block
+    discount = 0.1  # four spaces: this line belongs to the if
+    print("bulk discount")
+print("total:", price * quantity * (1 - discount))   # no indentation: outside the block
+
+Total = 1           # a different name from "total"
+total = 2
+print(Total, total)
+
+long_sum = (1 +
+            2 +
+            3)      # brackets let one statement continue on the next lines
+print(long_sum)
+
+print(keyword.iskeyword("class"), keyword.iskeyword("price"))
+print(len(keyword.kwlist), "keywords, for example:", keyword.kwlist[:5])
 ```
 
-## Naming Conventions
-
-While not strictly syntax rules, Python has widely accepted naming conventions:
-
-- Variable and function names should be lowercase, with words separated by underscores (snake_case): `my_variable`, `calculate_total`
-- Class names should use CamelCase (start with a capital letter): `MyClass`, `PersonData`
-- Constants are typically all uppercase: `MAX_VALUE`, `PI`
-- Module names should be short, lowercase: `math`, `sys`, `os`
-- Package names should be lowercase, preferably short: `numpy`, `pandas`
-
-```python
-# Variable names
-first_name = "John"
-last_name = "Doe"
-
-# Function name
-def calculate_area(radius):
-    return 3.14 * radius ** 2
-
-# Class name
-class Person:
-    pass
-
-# Constant
-MAX_ATTEMPTS = 3
+```text {filename="Output"}
+bulk discount
+total: 54.0
+1 2
+6
+True False
+35 keywords, for example: ['False', 'None', 'True', 'and', 'as']
 ```
 
-## Python Code Blocks
+- Lines inside `( )`, `[ ]` or `{ }` can continue on the next line. Use this and not a backslash.
+- Two statements on one line need a `;`, but this is rarely good style.
 
-Python uses code blocks for structures like functions, loops, and conditional statements. A code block starts with a colon `:` and includes all indented lines that follow:
+You can ask Python whether code is valid **without running it**. This is how editors find errors, and the same compiler step runs before your program starts:
 
-```python
-# Function definition block
-def greet(name):
-    print("Hello,", name)
-    print("Welcome to Python")
+```python {output=auto}
+good = "total = 1 + 2"
+bad_colon = "if True\n    print('x')"
+bad_indent = "if True:\nprint('x')"
+bad_keyword = "class = 5"
 
-# If statement block
-age = 18
-if age >= 18:
-    print("You are an adult")
-    print("You can vote")
-else:
-    print("You are a minor")
-    print("You cannot vote")
+for label, source in [("good", good), ("missing colon", bad_colon), ("no indentation", bad_indent), ("keyword as name", bad_keyword)]:
+    try:
+        compile(source, "<demo>", "exec")
+        print(f"{label}: valid")
+    except SyntaxError as error:
+        print(f"{label}: {type(error).__name__}: {error.msg} (line {error.lineno})")
 ```
 
-## Python Statement Termination
-
-Unlike languages like C++ or Java, Python uses newlines to terminate statements, not semicolons:
-
-```python
-x = 10
-y = 20
-z = x + y
+```text {filename="Output"}
+good: valid
+missing colon: SyntaxError: expected ':' (line 1)
+no indentation: IndentationError: expected an indented block after 'if' statement on line 1 (line 2)
+keyword as name: SyntaxError: invalid syntax (line 1)
 ```
 
-This contributes to Python's clean and readable syntax.
+Each message names the problem and the line. Most syntax errors are a missing colon, a missing bracket, or inconsistent indentation.
 
-# Python Syntax in Practice
+{{< part "ops" "Reading and avoiding syntax problems" >}}
 
-Let's look at a complete example that demonstrates the syntax elements we've covered:
+- **Never mix tabs and spaces.** Python 3 refuses to run code with inconsistent mixes (`TabError`). Set your editor to insert 4 spaces when you press Tab.
+- **The reported line is where Python noticed the problem**, which may be one line after the real mistake. An unclosed bracket on line 5 is often reported on line 6 or later. Look above the line that is shown.
+- **Use a formatter and a linter.** Tools such as `ruff` and `black` check and fix style for you, and teams run them automatically, so reviews are about logic and not about spaces.
+- **Comments rot.** A comment that disagrees with the code is worse than none. Write comments about intent, and keep them short.
+- **Python files are source code that anyone can read.** Do not put passwords or tokens in them, because they end up in version control.
 
-```python
-# This program demonstrates Python syntax fundamentals
+| Symptom | Likely cause | First action |
+|---|---|---|
+| `IndentationError: unexpected indent` | A line has extra spaces at its start | Align it with the line above |
+| `IndentationError: expected an indented block` | A block has no body after the colon | Indent the body, or use `pass` as a placeholder |
+| `SyntaxError: invalid syntax` at a line that looks right | A problem on the line before, such as an unclosed bracket | Check the previous line |
 
-# Import a module
-import math
+{{< part "impact" "What you can do now" >}}
 
-# Define a constant
-PI = 3.14159
+- Write correctly indented blocks, and comment code usefully.
+- Choose valid names that follow PEP 8, and avoid keywords.
+- Find a syntax error quickly from its message and line number.
 
-# Define a function
-def calculate_circle_area(radius):
-    """
-    Calculate the area of a circle given its radius.
-    This is a multi-line comment (docstring) that describes the function.
-    """
-    return PI * radius ** 2
+{{< callout type="exercise" title="Exercise: Find the syntax errors" >}}
+Write `check(source)` that returns `None` if the text is valid Python, and otherwise returns the line number of the syntax error. Test it with a valid snippet, with a snippet that has a missing colon on line 1, and with a snippet that is not indented on line 2.
+{{< /callout >}}
 
-# Main program block
-if __name__ == "__main__":
-    # Get user input
-    radius_input = input("Enter the radius of the circle: ")
-    
-    # Convert string input to float
-    radius = float(radius_input)
-    
-    # Conditional statement
-    if radius <= 0:
-        print("Error: Radius must be positive")
-    else:
-        # Calculate area using our function
-        area = calculate_circle_area(radius)
-        
-        # Print results with formatted output
-        print(f"Area with our PI: {area:.2f}")
-        
-        # Use the math module for a more accurate calculation
-        accurate_area = math.pi * radius ** 2
-        print(f"Area with math.pi: {accurate_area:.2f}")
-        
-        # Demonstrate indentation in a nested block
-        if area > 100:
-            print("That's a big circle!")
-            if area > 1000:
-                print("That's a VERY big circle!")
+<details>
+<summary>Show a solution</summary>
+
+```python {check=true}
+def check(source: str) -> int | None:
+    try:
+        compile(source, "<check>", "exec")
+    except SyntaxError as error:
+        return error.lineno
+    return None
+
+assert check("x = 1\nprint(x)") is None
+assert check("if True\n    pass") == 1
+assert check("if True:\nprint('x')") == 2
+assert check("for i in range(3):\n    print(i)\n") is None
+print("all checks passed")
 ```
 
-**Expected Output** (for input radius of 10):
-```
-Enter the radius of the circle: 10
-Area with our PI: 314.16
-Area with math.pi: 314.16
-That's a big circle!
-That's a VERY big circle!
-```
+</details>
 
-## Common Syntax Errors for Beginners
+{{< quiz id="py3" q="How does Python know which lines belong inside an if block?" options="By their indentation|By curly braces|By the keyword end" answer="0" explain="Python uses the indentation at the start of each line to group a block." >}}
 
-1. **Indentation Errors**
-   - Mixing tabs and spaces
-   - Inconsistent indentation levels
+**Further reading**
 
-2. **Missing Colons**
-   - Forgetting the colon at the end of statements like `if`, `for`, `def`, etc.
-
-3. **Incorrect Variable Names**
-   - Using Python keywords as variable names
-   - Starting variable names with numbers
-
-4. **String Quote Mismatches**
-   - Starting a string with one type of quote and ending with another
-
-5. **Parentheses/Bracket Mismatches**
-   - Not closing parentheses, brackets, or braces
-
-**Example of common errors and fixes:**
-
-```python
-# Error: Missing colon
-if x > 5
-    print("x is greater than 5")
-
-# Fix:
-if x > 5:
-    print("x is greater than 5")
-
-# Error: Incorrect indentation
-if x > 5:
-print("x is greater than 5")
-
-# Fix:
-if x > 5:
-    print("x is greater than 5")
-
-# Error: Invalid variable name
-1st_name = "John"
-
-# Fix:
-first_name = "John"
-```
-
-## Checking Your Python Syntax
-
-Python offers several ways to check your syntax before executing code:
-
-1. **Python Interpreter Checks**
-   - Python checks syntax when you run a program and reports errors
-
-2. **IDE Tools**
-   - Most IDEs like PyCharm and VS Code highlight syntax errors as you type
-
-3. **Linters**
-   - Tools like flake8, pylint, or pycodestyle check not only syntax but also style
-
-```python
-# Run the following in your terminal to check syntax without executing:
-python -m py_compile your_script.py
-```
-
-## Exercises
-
-**Exercise 1:** Fix the syntax errors in the following code:
-
-```python
-if x = 10
-    print(x is equal to 10)
-
-def calculate_sum(a b):
-    return a+b
-```
-
-**Exercise 2:** Write a program that asks for a user's name and age, then prints a message saying how old they will be in 10 years. Follow Python naming conventions and proper indentation.
-
-**Exercise 3:** Create a function that converts temperature from Celsius to Fahrenheit. The formula is: F = C * 9/5 + 32. Make sure to include proper comments and docstrings.
-
-**Hint for Exercise 1:** Look for missing colons, incorrect operators, and missing commas in function parameters.
-
-In the next lesson, we'll explore Python variables and data types in more detail, building on the syntax fundamentals we've covered here.
+- [Python Language Reference: Lexical analysis](https://docs.python.org/3/reference/lexical_analysis.html)
+- [PEP 8: Style Guide for Python Code](https://peps.python.org/pep-0008/)
+- [Python Tutorial: An informal introduction](https://docs.python.org/3/tutorial/introduction.html)

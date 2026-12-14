@@ -1,495 +1,177 @@
 ---
-title: 'Opening and Closing Files'
-linkTitle: 'Opening and Closing Files'
+title: "Opening and Closing Files"
+linkTitle: "Opening and Closing Files"
+description: "Learn how open works, what file modes and paths mean, why every file must be closed, and how the with statement makes closing automatic and safe."
 weight: 1
 ---
 
+{{< part "concept" "Why files and why closing matters" >}}
 
-File operations are essential for many programming tasks, from processing data to storing application settings. Python makes it straightforward to work with files through its built-in functions and methods.
+Variables disappear when your program ends. A **file** keeps data after that, and it is how programs exchange data: configuration, logs, uploads, exports. Opening a file asks the **operating system** for a **file descriptor**, a small number that stands for the open file. The system gives each process only a limited number of them.
 
-## Why Files Are Important
+That is why you must **close** every file that you open:
+- Closing **releases the descriptor**. A program that opens files and never closes them eventually fails with `OSError: Too many open files`.
+- Closing **flushes the buffer**. Python collects written data in memory and writes it out in blocks. If the file is never closed (or flushed), data can be missing on disk.
 
-Files allow your programs to:
-- Store data persistently between program executions
-- Process large amounts of data that wouldn't fit in memory
-- Share data with other programs
-- Read data from external sources
-- Save results for future use
-
-## Basic File Operations Workflow
-
-Working with files in Python typically follows this pattern:
-1. Open the file
-2. Perform operations (read from or write to the file)
-3. Close the file
-
-## Opening Files with `open()`
-
-The `open()` function is the primary way to open files in Python. Its basic syntax is:
-
-```python
-file_object = open(filename, mode)
+The tool that does this safely is the **`with` statement**:
+```text
+with open("data.txt") as file:
+    ...                          # use the file here
+# the file is closed here, even if an error happened inside
 ```
 
-Where:
-- `filename` is a string containing the name of the file (and optionally its path)
-- `mode` is a string that specifies how the file will be opened (read, write, etc.)
+The `open(path, mode, encoding=...)` function takes a **mode**: `"r"` read (default), `"w"` write (**erases** the file first), `"a"` append, `"x"` create (fails if it exists), and `"b"` added for **binary** data (`"rb"`, `"wb"`). Text files should always be opened with an explicit **encoding**, normally `"utf-8"`.
 
-### File Opening Modes
+For paths, use **`pathlib.Path`**. It works on every operating system, and has helpers such as `exists()`, `read_text()` and `write_text()`.
 
-| Mode | Description |
-|------|-------------|
-| `'r'` | **Read** - Default mode. Opens a file for reading. Raises an error if the file doesn't exist. |
-| `'w'` | **Write** - Opens a file for writing. Creates a new file if it doesn't exist or truncates (empties) the file if it exists. |
-| `'a'` | **Append** - Opens a file for appending. Creates a new file if it doesn't exist. |
-| `'x'` | **Exclusive Creation** - Creates a new file. Raises an error if the file already exists. |
-| `'b'` | **Binary** - Opens a file in binary mode (e.g., `'rb'` for reading binary). |
-| `'t'` | **Text** - Default mode. Opens a file in text mode. |
-| `'+'` | **Update** - Opens a file for both reading and writing (e.g., `'r+'`). |
+The with statement closes the file even when an error happens.
 
-```python
-# Opening a file for reading (text mode)
-file = open("example.txt", "r")
-
-# Opening a file for writing (text mode)
-file = open("output.txt", "w")
-
-# Opening a file for appending (text mode)
-file = open("log.txt", "a")
-
-# Opening a file for reading in binary mode
-file = open("image.jpg", "rb")
-
-# Opening a file for reading and writing
-file = open("data.txt", "r+")
+```mermaid
+flowchart LR
+  O["open() gets a file handle"] --> U["Read or write"] --> C["close() flushes data and frees the handle"]
+  U -->|error| C
 ```
 
-**Important:**
-When opening a file for reading (`'r'`), the file must already exist, or Python will raise a `FileNotFoundError`. When opening a file for writing (`'w'`), Python will create the file if it doesn't exist, but will erase the contents if the file does exist. Be careful not to accidentally overwrite important data!
+{{< part "code" "open, with and pathlib" >}}
 
-## File Paths
-
-You can specify either a relative or absolute path to the file:
-
-```python
-# Relative path (relative to the current working directory)
-file = open("data.txt", "r")
-file = open("data/logs/app.log", "r")
-
-# Absolute path
-file = open("/home/user/documents/data.txt", "r")  # Unix/Linux/macOS
-file = open("C:\\Users\\user\\Documents\\data.txt", "r")  # Windows
-```
-
-**Note:**
-In Windows paths, you need to use double backslashes (`\\`) because a single backslash is an escape character in Python strings. Alternatively, you can use raw strings by prefixing the string with `r`:
-
-```python
-file = open(r"C:\Users\user\Documents\data.txt", "r")  # Raw string
-```
-
-## Path Handling with `pathlib`
-
-For better cross-platform compatibility, consider using the `pathlib` module (standard in Python 3.4+):
-
-```python
+```python {output=auto}
+import tempfile
 from pathlib import Path
 
-# Create a Path object
-file_path = Path("data") / "logs" / "app.log"
+with tempfile.TemporaryDirectory() as folder:
+    path = Path(folder) / "notes.txt"                 # "/" joins path parts
 
-# Open the file using the Path object
-with open(file_path, "r") as file:
-    content = file.read()
+    file = open(path, "w", encoding="utf-8")          # the manual way
+    file.write("first line\n")
+    file.close()                                       # without this, data may stay in the buffer
+    print("closed manually:", file.closed)
+
+    with open(path, "a", encoding="utf-8") as file:   # the safe way
+        file.write("second line\n")
+    print("closed by with:", file.closed)
+
+    with open(path, encoding="utf-8") as file:
+        print(file.read().splitlines())
+
+    print(path.exists(), path.name, path.suffix, path.parent == Path(folder), path.stat().st_size)
+    path.write_text("shortcut\n", encoding="utf-8")   # open, write and close in one call
+    print(path.read_text(encoding="utf-8"), end="")
+
+    try:
+        with open(path, "x", encoding="utf-8"):        # "x" refuses to overwrite
+            pass
+    except FileExistsError as error:
+        print("FileExistsError:", error.strerror)
 ```
 
-## Closing Files with `close()`
-
-After you're done with a file, it's important to close it using the `close()` method:
-
-```python
-file = open("example.txt", "r")
-# Perform operations on the file
-file.close()  # Close the file
+```text {filename="Output"}
+closed manually: True
+closed by with: True
+['first line', 'second line']
+True notes.txt .txt True 23
+shortcut
+FileExistsError: File exists
 ```
 
-## Why Closing Files Is Important
+`with` closes the file even when an error occurs inside the block:
 
-Closing files is crucial for several reasons:
-- Frees up system resources
-- Ensures all data is written to disk
-- Prevents data corruption
-- Allows other programs to access the file
-
-**Important:**
-If you forget to close a file, Python's garbage collector will eventually close it when the file object is no longer referenced, but this is not guaranteed to happen immediately. Relying on garbage collection for closing files is bad practice, as it can lead to resource leaks and data loss.
-
-## Using the `with` Statement (Context Manager)
-
-The recommended way to work with files in Python is using the `with` statement, which automatically closes the file when the block is exited:
-
-```python
-# Using the with statement (recommended)
-with open("example.txt", "r") as file:
-    content = file.read()
-    # File operations here
-
-# The file is automatically closed when exiting the with block
-```
-
-The `with` statement creates a context in which the file is open, and ensures that the file is properly closed when the context is exited, even if an exception occurs.
-
-### Advantages of Using `with`
-
-Using the `with` statement for file operations offers several advantages:
-- Automatically closes the file, even if exceptions occur
-- Makes code more readable and concise
-- Follows the "Resource Acquisition Is Initialization" (RAII) pattern
-- Reduces the chance of resource leaks
-
-```python
-# Without using with (error-prone)
-try:
-    file = open("example.txt", "r")
-    content = file.read()
-    # Process content
-finally:
-    file.close()  # Must remember to close the file
-
-# Using with (safer and cleaner)
-with open("example.txt", "r") as file:
-    content = file.read()
-    # Process content
-    # No need to explicitly close the file
-```
-
-## Opening Multiple Files
-
-You can open multiple files in a single `with` statement by separating them with commas:
-
-```python
-with open("input.txt", "r") as input_file, open("output.txt", "w") as output_file:
-    content = input_file.read()
-    output_file.write(content.upper())  # Write uppercase content to output file
-```
-
-## Checking if a File Exists
-
-Before opening a file, you might want to check if it exists to avoid errors:
-
-```python
-import os
-
-# Using os.path.exists
-if os.path.exists("example.txt"):
-    with open("example.txt", "r") as file:
-        content = file.read()
-else:
-    print("The file does not exist.")
-
-# Using pathlib (Python 3.4+)
+```python {output=auto}
+import tempfile
 from pathlib import Path
 
-file_path = Path("example.txt")
-if file_path.exists():
-    with open(file_path, "r") as file:
-        content = file.read()
-else:
-    print("The file does not exist.")
-```
+with tempfile.TemporaryDirectory() as folder:
+    path = Path(folder, "data.txt")
+    path.write_text("a,b\n", encoding="utf-8")
 
-## Error Handling with Files
-
-When working with files, various errors can occur, such as the file not existing, permission issues, or disk space problems. It's important to handle these errors gracefully:
-
-```python
-try:
-    with open("example.txt", "r") as file:
-        content = file.read()
-        print(content)
-except FileNotFoundError:
-    print("The file does not exist.")
-except PermissionError:
-    print("You don't have permission to access this file.")
-except Exception as e:
-    print(f"An error occurred: {e}")
-```
-
-## Practical Examples
-
-### Example 1: Reading a Configuration File
-
-```python
-def load_configuration(config_file):
-    """
-    Load configuration settings from a file.
-    
-    Args:
-        config_file (str): Path to the configuration file
-        
-    Returns:
-        dict: Dictionary containing configuration settings
-    """
-    config = {}
-    
+    handle = None
     try:
-        with open(config_file, "r") as file:
-            for line in file:
-                # Skip empty lines and comments
-                line = line.strip()
-                if not line or line.startswith('#'):
-                    continue
-                
-                # Parse key-value pairs
-                if '=' in line:
-                    key, value = line.split('=', 1)
-                    config[key.strip()] = value.strip()
-    
+        with open(path, encoding="utf-8") as handle:
+            raise RuntimeError("something went wrong while reading")
+    except RuntimeError as error:
+        print("error:", error)
+    print("file closed anyway:", handle.closed)
+
+    with open(path, "wb") as binary:                   # binary mode: bytes, no encoding
+        binary.write(bytes([0, 255, 10]))
+    print(path.read_bytes(), len(path.read_bytes()))
+    print("mode of the last handle:", binary.mode, "| name ends with data.txt:", binary.name.endswith("data.txt"))
+```
+
+```text {filename="Output"}
+error: something went wrong while reading
+file closed anyway: True
+b'\x00\xff\n' 3
+mode of the last handle: wb | name ends with data.txt: True
+```
+
+{{< part "ops" "Files in real programs" >}}
+
+- **Always use `with`.** A forgotten `close()` is a leak that shows up only under load, in production. Python may close an unreferenced file for you in one implementation and not in another, so do not depend on it.
+- **`"w"` destroys the content at once.** If your program crashes after opening with `"w"` and before it finishes writing, the old data is gone. For important files, write to a temporary file and **rename** it (see lesson 4).
+- **Pick the right folder.** Relative paths (`"data.txt"`) are relative to the **current working directory**, which depends on how the program was started. Build paths from a known place (`Path(__file__).parent / "data.txt"`, or a configured directory).
+- **Always set the encoding.** Without `encoding="utf-8"` Python uses the locale default, which differs between systems, and non-ASCII text then fails on one of them.
+- **Do not trust file names from users.** A name such as `../../etc/passwd` can escape your upload folder (**path traversal**). Resolve the path, and check that it stays inside the allowed folder.
+- **Use temporary files for temporary data.** The `tempfile` module creates files with safe names and permissions, and cleans up.
+- **Descriptors are limited.** Check with `ulimit -n` on Linux. A service that handles many requests must close its files, and should use pooled connections for the rest.
+- **Binary files need `"b"`.** Images, archives and PDFs opened in text mode are damaged by decoding and by newline changes.
+
+| Symptom | Likely cause | First action |
+|---|---|---|
+| `OSError: [Errno 24] Too many open files` | Files opened and not closed | Use `with`, find the leak with `lsof -p <pid>` |
+| The file is empty after the run | Not closed or flushed, or opened with `"w"` twice | Use `with`, check the mode |
+| `FileNotFoundError` for a file that exists | A relative path and a different working directory | Build an absolute path |
+| `UnicodeDecodeError` | A wrong or missing encoding | Pass `encoding=` explicitly |
+
+{{< part "impact" "What you can do now" >}}
+
+- Open files in the right mode, with the right encoding, and close them reliably with `with`.
+- Use `pathlib` for paths, and read and write whole files with `read_text` and `write_text`.
+- Avoid descriptor leaks, accidental overwrites and path problems.
+
+{{< callout type="exercise" title="Exercise: Count lines and words" >}}
+Write `count_file(path)` that returns a tuple `(lines, words)` for a UTF-8 text file. Use `with`. Raise `FileNotFoundError` (do not hide it) if the file is missing. Write `append_line(path, text)` that adds one line at the end, with the newline, creating the file if needed.
+{{< /callout >}}
+
+<details>
+<summary>Show a solution</summary>
+
+```python {check=true}
+import tempfile
+from pathlib import Path
+
+def count_file(path) -> tuple[int, int]:
+    lines = words = 0
+    with open(path, encoding="utf-8") as file:
+        for line in file:
+            lines += 1
+            words += len(line.split())
+    return lines, words
+
+def append_line(path, text: str) -> None:
+    with open(path, "a", encoding="utf-8") as file:
+        file.write(text + "\n")
+
+with tempfile.TemporaryDirectory() as folder:
+    path = Path(folder, "log.txt")
+    append_line(path, "hello brave new world")
+    append_line(path, "second")
+    assert count_file(path) == (2, 5)
+    Path(folder, "empty.txt").write_text("")
+    assert count_file(Path(folder, "empty.txt")) == (0, 0)
+    try:
+        count_file(Path(folder, "missing.txt"))
     except FileNotFoundError:
-        print(f"Configuration file '{config_file}' not found. Using default settings.")
-    except Exception as e:
-        print(f"Error loading configuration: {e}")
-    
-    return config
-
-# Example usage
-config = load_configuration("app_config.txt")
-print("Configuration settings:", config)
+        print("missing file reported")
+    else:
+        raise AssertionError("expected FileNotFoundError")
 ```
 
-### Example 2: Creating a Simple Log Function
+</details>
 
-```python
-def log_message(log_file, message):
-    """
-    Append a message to a log file with timestamp.
-    
-    Args:
-        log_file (str): Path to the log file
-        message (str): Message to log
-    """
-    import datetime
-    
-    timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    log_entry = f"[{timestamp}] {message}\n"
-    
-    try:
-        with open(log_file, "a") as file:
-            file.write(log_entry)
-    except Exception as e:
-        print(f"Error writing to log file: {e}")
+{{< quiz id="file1" q="Why use the with statement to open files?" options="It closes the file even if an error happens|It makes reading faster|It creates the file" answer="0" explain="The with statement guarantees cleanup, so the file descriptor is released." >}}
 
-# Example usage
-log_message("application.log", "Application started")
-log_message("application.log", "Processing data...")
-log_message("application.log", "Application stopped")
-```
+**Further reading**
 
-### Example 3: Copying a File
-
-```python
-def copy_file(source_file, destination_file):
-    """
-    Copy content from one file to another.
-    
-    Args:
-        source_file (str): Path to the source file
-        destination_file (str): Path to the destination file
-        
-    Returns:
-        bool: True if successful, False otherwise
-    """
-    try:
-        # Open both files
-        with open(source_file, "rb") as source, open(destination_file, "wb") as destination:
-            # Read source file content
-            content = source.read()
-            
-            # Write content to destination file
-            destination.write(content)
-        
-        print(f"File copied from '{source_file}' to '{destination_file}'")
-        return True
-    
-    except FileNotFoundError:
-        print(f"Source file '{source_file}' not found.")
-    except PermissionError:
-        print("Permission denied. Check file permissions.")
-    except Exception as e:
-        print(f"Error copying file: {e}")
-    
-    return False
-
-# Example usage
-success = copy_file("original.txt", "backup.txt")
-if success:
-    print("Backup successful")
-```
-
-### Example 4: Checking File Information
-
-```python
-def file_info(file_path):
-    """
-    Display information about a file.
-    
-    Args:
-        file_path (str): Path to the file
-    """
-    import os
-    
-    try:
-        # Check if file exists
-        if not os.path.exists(file_path):
-            print(f"File '{file_path}' does not exist.")
-            return
-        
-        # Check if it's a file (not a directory)
-        if not os.path.isfile(file_path):
-            print(f"'{file_path}' is not a file.")
-            return
-        
-        # Get file stats
-        stats = os.stat(file_path)
-        
-        # Convert size to readable format
-        size_bytes = stats.st_size
-        if size_bytes < 1024:
-            size_str = f"{size_bytes} bytes"
-        elif size_bytes < 1024 * 1024:
-            size_str = f"{size_bytes / 1024:.2f} KB"
-        else:
-            size_str = f"{size_bytes / (1024 * 1024):.2f} MB"
-        
-        # Get modification time
-        import datetime
-        mod_time = datetime.datetime.fromtimestamp(stats.st_mtime)
-        
-        # Print information
-        print(f"File: {os.path.basename(file_path)}")
-        print(f"Path: {os.path.abspath(file_path)}")
-        print(f"Size: {size_str}")
-        print(f"Last modified: {mod_time.strftime('%Y-%m-%d %H:%M:%S')}")
-        
-        # Try to open the file to check if it's readable
-        with open(file_path, "r") as file:
-            first_line = file.readline().strip()
-            if first_line:
-                if len(first_line) > 50:
-                    first_line = first_line[:50] + "..."
-                print(f"First line: {first_line}")
-    
-    except PermissionError:
-        print("Permission denied. Cannot access file.")
-    except UnicodeDecodeError:
-        print("File is not a text file or uses an unsupported encoding.")
-    except Exception as e:
-        print(f"Error: {e}")
-
-# Example usage
-file_info("example.txt")
-```
-
-## Common Mistakes and Best Practices
-
-### Common Mistakes
-
-1. **Not closing files**
-   ```python
-   # Bad practice
-   file = open("data.txt", "r")
-   content = file.read()
-   # File is never closed
-   ```
-
-2. **Using bare `except`**
-   ```python
-   # Bad practice - catches all exceptions including KeyboardInterrupt
-   try:
-       with open("data.txt", "r") as file:
-           content = file.read()
-   except:
-       print("An error occurred")
-   ```
-
-3. **Hardcoding file paths**
-   ```python
-   # Bad practice - won't work on different systems
-   file = open("C:\\Users\\username\\data.txt", "r")
-   ```
-
-4. **Not handling encoding issues**
-   ```python
-   # May fail with UnicodeDecodeError for non-UTF-8 files
-   with open("data.txt", "r") as file:
-       content = file.read()
-   ```
-
-### Best Practices
-
-1. **Always use the `with` statement**
-   ```python
-   # Good practice
-   with open("data.txt", "r") as file:
-       content = file.read()
-   ```
-
-2. **Be specific with exception handling**
-   ```python
-   # Good practice
-   try:
-       with open("data.txt", "r") as file:
-           content = file.read()
-   except FileNotFoundError:
-       print("File not found")
-   except PermissionError:
-       print("Permission denied")
-   except Exception as e:
-       print(f"Unexpected error: {e}")
-   ```
-
-3. **Use `pathlib` for cross-platform path handling**
-   ```python
-   # Good practice
-   from pathlib import Path
-   data_dir = Path("data")
-   file_path = data_dir / "info.txt"
-   with open(file_path, "r") as file:
-       content = file.read()
-   ```
-
-4. **Specify encoding when opening text files**
-   ```python
-   # Good practice
-   with open("data.txt", "r", encoding="utf-8") as file:
-       content = file.read()
-   ```
-
-5. **Use binary mode for non-text files**
-   ```python
-   # Good practice for images, executables, etc.
-   with open("image.jpg", "rb") as file:
-       content = file.read()
-   ```
-
-## Exercises
-
-**Exercise 1:** Write a program that opens a file named "hello.txt" and writes the text "Hello, World!" to it. If the file already exists, it should be overwritten. After writing, the program should read and print the content of the file.
-
-**Exercise 2:** Create a function that takes a filename as input and counts the number of lines, words, and characters in the file. The function should return a dictionary with these counts. Handle the case where the file doesn't exist.
-
-**Exercise 3:** Write a program that creates a "backup" of a text file by creating a new file with "_backup" appended to the original filename. The backup file should contain the same content as the original file. Test your program with a file that exists and one that doesn't.
-
-**Hint for Exercise 1:**
-```python
-# First, open the file in write mode to write the message
-with open("hello.txt", "w") as file:
-    file.write("Hello, World!")
-
-# Then, open the file in read mode to read and print the content
-with open("hello.txt", "r") as file:
-    content = file.read()
-    print(content)
-```
-
-In the next section, we'll explore reading and writing files in more detail, including various methods to read files efficiently.
+- [Python Tutorial: Reading and writing files](https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files)
+- [Python Library: open](https://docs.python.org/3/library/functions.html#open)
+- [Python Library: pathlib](https://docs.python.org/3/library/pathlib.html)

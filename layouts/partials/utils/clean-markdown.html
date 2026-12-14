@@ -1,0 +1,12 @@
+{{- /* RawContent with site shortcodes turned into plain Markdown, for the .md alternates and llms-full.txt. */ -}}
+{{- $c := .RawContent -}}
+{{- $c = replaceRE `\{\{< part "[a-z]+" "([^"]+)" >\}\}` "## $1" $c -}}
+{{- $c = replaceRE `\{\{< quiz id="[^"]*" q="([^"]*)" options="([^"]*)" answer="([^"]*)"[^>]*>\}\}` "**Quiz:** $1 ($2)" $c -}}
+{{- $c = replaceRE `\{\{< callout[^>]*title="([^"]+)"[^>]*>\}\}` "**$1:**" $c -}}
+{{- $c = replaceRE `\{\{< callout[^>]*>\}\}` "**Note:**" $c -}}
+{{- $c = replaceRE `\{\{< /callout >\}\}` "" $c -}}
+{{- $c = replaceRE `\{\{< card [^>]*title="([^"]+)"[^>]*>\}\}` "- $1" $c -}}
+{{- $c = replaceRE `\{\{< /?cards >\}\}` "" $c -}}
+{{- $c = replaceRE "```([a-z]*) \\{[^}\n]*\\}" "```$1" $c -}}
+{{- if in $c "{{<" }}{{ $c = .Plain }}{{ end -}}
+{{- return $c -}}

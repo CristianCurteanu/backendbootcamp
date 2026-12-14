@@ -1,1301 +1,268 @@
 ---
-title: 'Command-line Interface Tool: File Creation tool'
-linkTitle: 'Command-line Interface Tool: File Creation tool'
+title: "Command-Line Tool"
+linkTitle: "Command-Line Tool"
+description: "Build logstat, a small command-line tool that summarises a log file, with arguments, standard input, exit codes and error messages like a professional tool."
 weight: 1
 ---
 
+{{< part "concept" "Why build command-line tools" >}}
 
-In this project, we'll build a command-line tool that creates new files and directories. The tool will check if a file already exists before creating it, create any missing parent directories if needed, and handle errors appropriately by sending messages to STDERR.
+A **command-line tool** is a program that you run in a terminal, with arguments: `logstat app.log --level ERROR`. A lot of backend work is done by such tools: deployment scripts, data imports, maintenance jobs, health checks. They are the simplest useful programs you can write, and they use everything from this tutorial: functions, files, dictionaries, errors and modules.
 
-## Project Overview
+A good tool follows a **contract** that every user of the terminal expects:
+- It takes **arguments and options** (`--top 5`), and prints a clear **help** text for `--help`. The `argparse` module does the parsing, the help and the error messages for you.
+- It reads from **files or standard input**, so that it works in a pipeline: `cat app.log | logstat`.
+- It writes **results to standard output** and **messages for humans to standard error**, so that `logstat app.log > report.txt` writes only the results into the file.
+- It ends with an **exit code**: `0` for success, and non-zero for a problem. Scripts, schedulers and CI systems use the code to decide what to do next. By convention `2` means a usage error.
 
-Our file creation tool will:
-1. Accept file paths as command-line arguments
-2. Create parent directories if they don't exist
-3. Create the specified file if it doesn't exist
-4. Output error messages to STDERR if the file already exists
-5. Provide options for handling existing files (overwrite, append, etc.)
-6. Include helpful usage information
+The project: **logstat** reads log lines such as `2025-03-14 12:00:00 ERROR payment failed`, counts the lines per level, and shows the most frequent messages. It exits with `1` when it finds errors, which lets a script react to it.
 
-This project demonstrates several important Python concepts:
-- Command-line argument parsing
-- File and directory operations
-- Error handling
-- Standard output and error streams
-- Creating a reusable command-line tool
+The tool reads arguments and a file or stdin, writes results to stdout, messages to stderr, and ends with an exit code.
 
-### Step 1: Setting Up the Basic Structure
+```mermaid
+flowchart LR
+  A["Arguments"] --> M["main()"]
+  F["File or stdin"] --> M
+  M --> O["stdout: results"]
+  M --> E["stderr: messages"]
+  M --> X["Exit code 0, 1 or 2"]
+```
 
-First, let's create a basic script that can accept command-line arguments:
+{{< part "code" "The whole tool, and how it behaves" >}}
 
-```python
-#!/usr/bin/env python3
-"""
-File Creation Tool - A utility to create files and directories.
+The tool is the text in `SOURCE` below. Copy it into a file named `logstat.py` to use it. The rest of the program writes it to a temporary folder, and runs it the way a terminal would, so that you see its real behaviour, including its exit codes.
 
-Usage:
-    filecreate.py <filepath> [<filepath> ...]
-    filecreate.py -h | --help
-"""
-
+```python {output=auto}
+import subprocess
 import sys
-import os
-
-def main():
-    """Main function to process command-line arguments and create files."""
-    # Skip the script name (first argument)
-    args = sys.argv[1:]
-    
-    if not args or "-h" in args or "--help" in args:
-        print(__doc__)
-        return 0
-    
-    # Process each file path
-    for filepath in args:
-        create_file(filepath)
-    
-    return 0
-
-def create_file(filepath):
-    """Create a file at the specified path."""
-    print(f"Creating file: {filepath}")
-    # Actual file creation will be implemented here
-
-if __name__ == "__main__":
-    sys.exit(main())
-```
-
-This code sets up a basic command-line interface that accepts file paths as arguments and provides help information when requested.
-
-### Step 2: Implementing File Creation Logic
-
-Now, let's implement the file creation logic, including directory creation if needed:
-
-```python
-def create_file(filepath):
-    """
-    Create a file at the specified path.
-    
-    Args:
-        filepath (str): Path to the file to create
-        
-    Returns:
-        bool: True if successful, False otherwise
-    """
-    try:
-        # Check if the file already exists
-        if os.path.exists(filepath):
-            sys.stderr.write(f"Error: File '{filepath}' already exists.\n")
-            return False
-        
-        # Get the directory part of the path
-        directory = os.path.dirname(filepath)
-        
-        # Create the directory if it doesn't exist
-        if directory and not os.path.exists(directory):
-            print(f"Creating directory: {directory}")
-            os.makedirs(directory)
-        
-        # Create the file (by opening it in write mode and then closing it)
-        with open(filepath, 'w') as f:
-            pass
-        
-        print(f"Successfully created file: {filepath}")
-        return True
-        
-    except OSError as e:
-        sys.stderr.write(f"Error creating file '{filepath}': {e}\n")
-        return False
-```
-
-This function:
-1. Checks if the file already exists and outputs an error message to STDERR if it does
-2. Gets the directory part of the path
-3. Creates any missing directories using `os.makedirs()`
-4. Creates the file by opening it in write mode and immediately closing it
-5. Handles any OS errors that might occur during the process
-
-### Step 3: Adding Options for Handling Existing Files
-
-Let's enhance our tool to handle existing files according to user preferences:
-
-```python
-#!/usr/bin/env python3
-"""
-File Creation Tool - A utility to create files and directories.
-
-Usage:
-    filecreate.py [options] <filepath> [<filepath> ...]
-    filecreate.py -h | --help
-
-Options:
-    -f, --force       Overwrite existing files
-    -a, --append      Append to existing files
-    -s, --skip        Skip existing files (default)
-    -h, --help        Show this help message
-"""
-
-import sys
-import os
-import getopt
-
-def main():
-    """Main function to process command-line arguments and create files."""
-    # Default options
-    force = False
-    append = False
-    
-    try:
-        # Parse command-line options
-        opts, args = getopt.getopt(sys.argv[1:], "hfas", ["help", "force", "append", "skip"])
-    except getopt.GetoptError as e:
-        sys.stderr.write(f"Error: {e}\n")
-        print(__doc__)
-        return 1
-    
-    # Process options
-    for opt, _ in opts:
-        if opt in ("-h", "--help"):
-            print(__doc__)
-            return 0
-        elif opt in ("-f", "--force"):
-            force = True
-            append = False
-        elif opt in ("-a", "--append"):
-            append = True
-            force = False
-    
-    # Check if there are file paths provided
-    if not args:
-        sys.stderr.write("Error: No file paths provided.\n")
-        print(__doc__)
-        return 1
-    
-    # Process each file path
-    success_count = 0
-    for filepath in args:
-        if create_file(filepath, force=force, append=append):
-            success_count += 1
-    
-    # Report results
-    total = len(args)
-    print(f"\nSummary: {success_count} of {total} files processed successfully.")
-    
-    return 0 if success_count == total else 1
-
-def create_file(filepath, force=False, append=False):
-    """
-    Create a file at the specified path.
-    
-    Args:
-        filepath (str): Path to the file to create
-        force (bool): Whether to overwrite an existing file
-        append (bool): Whether to append to an existing file
-        
-    Returns:
-        bool: True if successful, False otherwise
-    """
-    try:
-        # Check if the file already exists
-        if os.path.exists(filepath):
-            if force:
-                mode = 'w'
-                print(f"Overwriting file: {filepath}")
-            elif append:
-                mode = 'a'
-                print(f"Appending to file: {filepath}")
-            else:
-                sys.stderr.write(f"Error: File '{filepath}' already exists. Use -f to overwrite or -a to append.\n")
-                return False
-        else:
-            mode = 'w'
-            
-            # Get the directory part of the path
-            directory = os.path.dirname(filepath)
-            
-            # Create the directory if it doesn't exist
-            if directory and not os.path.exists(directory):
-                print(f"Creating directory: {directory}")
-                os.makedirs(directory)
-        
-        # Create or modify the file
-        with open(filepath, mode) as f:
-            pass
-        
-        if not os.path.exists(filepath):
-            print(f"Successfully created file: {filepath}")
-        else:
-            if force:
-                print(f"Successfully overwrote file: {filepath}")
-            elif append:
-                print(f"Successfully appended to file: {filepath}")
-        
-        return True
-        
-    except OSError as e:
-        sys.stderr.write(f"Error processing file '{filepath}': {e}\n")
-        return False
-
-if __name__ == "__main__":
-    sys.exit(main())
-```
-
-We've added:
-1. Command-line options using `getopt`
-2. Options for different behaviors when a file already exists:
-   - `-f`/`--force`: Overwrite existing files
-   - `-a`/`--append`: Append to existing files
-   - `-s`/`--skip`: Skip existing files (default)
-3. A summary of the results after processing all files
-
-### Step 4: Adding Content to Created Files
-
-Let's enhance our tool to allow users to specify content for the files:
-
-```python
-#!/usr/bin/env python3
-"""
-File Creation Tool - A utility to create files and directories.
-
-Usage:
-    filecreate.py [options] <filepath> [<filepath> ...]
-    filecreate.py -h | --help
-
-Options:
-    -f, --force           Overwrite existing files
-    -a, --append          Append to existing files
-    -s, --skip            Skip existing files (default)
-    -c, --content=TEXT    Add specified text to the file
-    -i, --interactive     Prompt for content interactively
-    -h, --help            Show this help message
-"""
-
-import sys
-import os
-import getopt
-
-def main():
-    """Main function to process command-line arguments and create files."""
-    # Default options
-    force = False
-    append = False
-    content = None
-    interactive = False
-    
-    try:
-        # Parse command-line options
-        opts, args = getopt.getopt(
-            sys.argv[1:], 
-            "hfasc:i", 
-            ["help", "force", "append", "skip", "content=", "interactive"]
-        )
-    except getopt.GetoptError as e:
-        sys.stderr.write(f"Error: {e}\n")
-        print(__doc__)
-        return 1
-    
-    # Process options
-    for opt, arg in opts:
-        if opt in ("-h", "--help"):
-            print(__doc__)
-            return 0
-        elif opt in ("-f", "--force"):
-            force = True
-            append = False
-        elif opt in ("-a", "--append"):
-            append = True
-            force = False
-        elif opt in ("-c", "--content"):
-            content = arg
-        elif opt in ("-i", "--interactive"):
-            interactive = True
-    
-    # Check if there are file paths provided
-    if not args:
-        sys.stderr.write("Error: No file paths provided.\n")
-        print(__doc__)
-        return 1
-    
-    # If interactive mode is enabled, prompt for content
-    if interactive and content is None:
-        print("Enter content (press Ctrl+D on Unix/Linux or Ctrl+Z on Windows when finished):")
-        content_lines = []
-        try:
-            while True:
-                line = input()
-                content_lines.append(line)
-        except EOFError:
-            # End of input
-            content = "\n".join(content_lines)
-            print("\nContent captured.")
-    
-    # Process each file path
-    success_count = 0
-    for filepath in args:
-        if create_file(filepath, force=force, append=append, content=content):
-            success_count += 1
-    
-    # Report results
-    total = len(args)
-    print(f"\nSummary: {success_count} of {total} files processed successfully.")
-    
-    return 0 if success_count == total else 1
-
-def create_file(filepath, force=False, append=False, content=None):
-    """
-    Create a file at the specified path.
-    
-    Args:
-        filepath (str): Path to the file to create
-        force (bool): Whether to overwrite an existing file
-        append (bool): Whether to append to an existing file
-        content (str): Optional content to write to the file
-        
-    Returns:
-        bool: True if successful, False otherwise
-    """
-    try:
-        # Check if the file already exists
-        if os.path.exists(filepath):
-            if force:
-                mode = 'w'
-                print(f"Overwriting file: {filepath}")
-            elif append:
-                mode = 'a'
-                print(f"Appending to file: {filepath}")
-            else:
-                sys.stderr.write(f"Error: File '{filepath}' already exists. Use -f to overwrite or -a to append.\n")
-                return False
-        else:
-            mode = 'w'
-            
-            # Get the directory part of the path
-            directory = os.path.dirname(filepath)
-            
-            # Create the directory if it doesn't exist
-            if directory and not os.path.exists(directory):
-                print(f"Creating directory: {directory}")
-                os.makedirs(directory)
-        
-        # Create or modify the file
-        with open(filepath, mode) as f:
-            if content is not None:
-                f.write(content)
-                if not content.endswith('\n'):
-                    f.write('\n')
-        
-        if not os.path.exists(filepath):
-            print(f"Successfully created file: {filepath}")
-        else:
-            if force:
-                print(f"Successfully overwrote file: {filepath}")
-            elif append:
-                print(f"Successfully appended to file: {filepath}")
-        
-        return True
-        
-    except OSError as e:
-        sys.stderr.write(f"Error processing file '{filepath}': {e}\n")
-        return False
-
-if __name__ == "__main__":
-    sys.exit(main())
-```
-
-We've added:
-1. The `-c`/`--content` option to specify content directly
-2. The `-i`/`--interactive` option to enter content interactively
-3. Logic to write the specified content to the file
-
-### Step 5: Implementing Advanced Error Handling
-
-Let's enhance our error handling to be more robust and informative:
-
-```python
-import os
-import sys
-import getopt
-import errno
-
-class FileCreationError(Exception):
-    """Custom exception for file creation errors."""
-    pass
-
-def create_file(filepath, force=False, append=False, content=None):
-    """
-    Create a file at the specified path.
-    
-    Args:
-        filepath (str): Path to the file to create
-        force (bool): Whether to overwrite an existing file
-        append (bool): Whether to append to an existing file
-        content (str): Optional content to write to the file
-        
-    Returns:
-        bool: True if successful, False otherwise
-        
-    Raises:
-        FileCreationError: If the file cannot be created for any reason
-    """
-    try:
-        # Check if the file already exists
-        if os.path.exists(filepath):
-            if os.path.isdir(filepath):
-                raise FileCreationError(f"Path '{filepath}' is a directory, not a file")
-                
-            if force:
-                mode = 'w'
-                action = "Overwriting"
-            elif append:
-                mode = 'a'
-                action = "Appending to"
-            else:
-                raise FileCreationError(f"File '{filepath}' already exists. Use -f to overwrite or -a to append.")
-        else:
-            mode = 'w'
-            action = "Creating"
-            
-            # Get the directory part of the path
-            directory = os.path.dirname(filepath)
-            
-            # Create the directory if it doesn't exist
-            if directory and not os.path.exists(directory):
-                try:
-                    print(f"Creating directory: {directory}")
-                    os.makedirs(directory)
-                except OSError as e:
-                    if e.errno == errno.EACCES:
-                        raise FileCreationError(f"Permission denied to create directory '{directory}'")
-                    else:
-                        raise FileCreationError(f"Cannot create directory '{directory}': {e}")
-        
-        try:
-            # Create or modify the file
-            with open(filepath, mode) as f:
-                if content is not None:
-                    f.write(content)
-                    if not content.endswith('\n'):
-                        f.write('\n')
-        except IOError as e:
-            if e.errno == errno.EACCES:
-                raise FileCreationError(f"Permission denied to write to '{filepath}'")
-            else:
-                raise FileCreationError(f"Cannot write to '{filepath}': {e}")
-        
-        print(f"{action} file: {filepath}")
-        return True
-        
-    except FileCreationError as e:
-        sys.stderr.write(f"Error: {e}\n")
-        return False
-    except Exception as e:
-        sys.stderr.write(f"Unexpected error processing '{filepath}': {e}\n")
-        return False
-```
-
-We've improved the error handling by:
-1. Creating a custom exception class for file creation errors
-2. Checking if the path is a directory before trying to create a file
-3. Providing more specific error messages for common issues like permission denied
-4. Using the `errno` module to check for specific error types
-
-### Step 6: Completing the Tool with Verbosity Levels
-
-Let's add verbosity levels to make the tool more user-friendly:
-
-```python
-#!/usr/bin/env python3
-"""
-File Creation Tool - A utility to create files and directories.
-
-Usage:
-    filecreate.py [options] <filepath> [<filepath> ...]
-    filecreate.py -h | --help
-
-Options:
-    -f, --force           Overwrite existing files
-    -a, --append          Append to existing files
-    -s, --skip            Skip existing files (default)
-    -c, --content=TEXT    Add specified text to the file
-    -i, --interactive     Prompt for content interactively
-    -v, --verbose         Increase output verbosity
-    -q, --quiet           Suppress output except for errors
-    -h, --help            Show this help message
-"""
-
-import os
-import sys
-import getopt
-import errno
-
-class FileCreationError(Exception):
-    """Custom exception for file creation errors."""
-    pass
-
-def main():
-    """Main function to process command-line arguments and create files."""
-    # Default options
-    force = False
-    append = False
-    content = None
-    interactive = False
-    verbose = 1  # Default verbosity level (0=quiet, 1=normal, 2=verbose)
-    
-    try:
-        # Parse command-line options
-        opts, args = getopt.getopt(
-            sys.argv[1:], 
-            "hfasc:ivq", 
-            ["help", "force", "append", "skip", "content=", "interactive", "verbose", "quiet"]
-        )
-    except getopt.GetoptError as e:
-        sys.stderr.write(f"Error: {e}\n")
-        print(__doc__)
-        return 1
-    
-    # Process options
-    for opt, arg in opts:
-        if opt in ("-h", "--help"):
-            print(__doc__)
-            return 0
-        elif opt in ("-f", "--force"):
-            force = True
-            append = False
-        elif opt in ("-a", "--append"):
-            append = True
-            force = False
-        elif opt in ("-c", "--content"):
-            content = arg
-        elif opt in ("-i", "--interactive"):
-            interactive = True
-        elif opt in ("-v", "--verbose"):
-            verbose = 2
-        elif opt in ("-q", "--quiet"):
-            verbose = 0
-    
-    # Check if there are file paths provided
-    if not args:
-        sys.stderr.write("Error: No file paths provided.\n")
-        print(__doc__)
-        return 1
-    
-    # If interactive mode is enabled, prompt for content
-    if interactive and content is None:
-        print("Enter content (press Ctrl+D on Unix/Linux or Ctrl+Z on Windows when finished):")
-        content_lines = []
-        try:
-            while True:
-                line = input()
-                content_lines.append(line)
-        except EOFError:
-            # End of input
-            content = "\n".join(content_lines)
-            if verbose > 0:
-                print("\nContent captured.")
-    
-    # Process each file path
-    success_count = 0
-    for filepath in args:
-        if create_file(filepath, force=force, append=append, content=content, verbose=verbose):
-            success_count += 1
-    
-    # Report results
-    total = len(args)
-    if verbose > 0:
-        print(f"\nSummary: {success_count} of {total} files processed successfully.")
-    
-    return 0 if success_count == total else 1
-
-def create_file(filepath, force=False, append=False, content=None, verbose=1):
-    """
-    Create a file at the specified path.
-    
-    Args:
-        filepath (str): Path to the file to create
-        force (bool): Whether to overwrite an existing file
-        append (bool): Whether to append to an existing file
-        content (str): Optional content to write to the file
-        verbose (int): Verbosity level (0=quiet, 1=normal, 2=verbose)
-        
-    Returns:
-        bool: True if successful, False otherwise
-    """
-    try:
-        # Normalize and expand the file path
-        filepath = os.path.abspath(os.path.expanduser(filepath))
-        
-        if verbose > 1:
-            print(f"Processing file: {filepath}")
-        
-        # Check if the file already exists
-        if os.path.exists(filepath):
-            if os.path.isdir(filepath):
-                raise FileCreationError(f"Path '{filepath}' is a directory, not a file")
-                
-            if force:
-                mode = 'w'
-                action = "Overwriting"
-            elif append:
-                mode = 'a'
-                action = "Appending to"
-            else:
-                raise FileCreationError(f"File '{filepath}' already exists. Use -f to overwrite or -a to append.")
-        else:
-            mode = 'w'
-            action = "Creating"
-            
-            # Get the directory part of the path
-            directory = os.path.dirname(filepath)
-            
-            # Create the directory if it doesn't exist
-            if directory and not os.path.exists(directory):
-                try:
-                    if verbose > 0:
-                        print(f"Creating directory: {directory}")
-                    os.makedirs(directory)
-                except OSError as e:
-                    if e.errno == errno.EACCES:
-                        raise FileCreationError(f"Permission denied to create directory '{directory}'")
-                    else:
-                        raise FileCreationError(f"Cannot create directory '{directory}': {e}")
-        
-        try:
-            # Create or modify the file
-            with open(filepath, mode) as f:
-                if content is not None:
-                    if verbose > 1:
-                        content_preview = content[:50] + "..." if len(content) > 50 else content
-                        print(f"Writing content: {content_preview}")
-                    f.write(content)
-                    if not content.endswith('\n'):
-                        f.write('\n')
-        except IOError as e:
-            if e.errno == errno.EACCES:
-                raise FileCreationError(f"Permission denied to write to '{filepath}'")
-            else:
-                raise FileCreationError(f"Cannot write to '{filepath}': {e}")
-        
-        if verbose > 0:
-            print(f"{action} file: {filepath}")
-        return True
-        
-    except FileCreationError as e:
-        sys.stderr.write(f"Error: {e}\n")
-        return False
-    except Exception as e:
-        sys.stderr.write(f"Unexpected error processing '{filepath}': {e}\n")
-        if verbose > 1:
-            import traceback
-            traceback.print_exc(file=sys.stderr)
-        return False
-
-if __name__ == "__main__":
-    sys.exit(main())
-```
-
-Now our tool has:
-1. Verbosity levels with `-v`/`--verbose` and `-q`/`--quiet` options
-2. Path normalization and expansion using `os.path.abspath` and `os.path.expanduser`
-3. Detailed error messages in verbose mode, including stack traces for unexpected errors
-
-### Step 7: Testing the Tool
-
-Let's create a comprehensive test function to verify our tool's functionality:
-
-```python
-def test_file_creation():
-    """Test the file creation functionality."""
-    import tempfile
-    import shutil
-    
-    # Create a temporary directory for testing
-    test_dir = tempfile.mkdtemp()
-    print(f"Created test directory: {test_dir}")
-    
-    try:
-        # Test case 1: Create a simple file
-        test_file1 = os.path.join(test_dir, "test1.txt")
-        print("\nTest 1: Creating a new file")
-        result = create_file(test_file1, content="Test content", verbose=2)
-        assert result is True
-        assert os.path.exists(test_file1)
-        
-        # Test case 2: Attempt to create the same file (should fail)
-        print("\nTest 2: Creating a file that already exists (should fail)")
-        result = create_file(test_file1, content="Different content", verbose=2)
-        assert result is False
-        
-        # Test case 3: Force overwrite an existing file
-        print("\nTest 3: Force overwriting an existing file")
-        result = create_file(test_file1, force=True, content="Overwritten content", verbose=2)
-        assert result is True
-        with open(test_file1, 'r') as f:
-            content = f.read().strip()
-        assert content == "Overwritten content"
-        
-        # Test case 4: Append to an existing file
-        print("\nTest 4: Appending to an existing file")
-        result = create_file(test_file1, append=True, content="Additional content", verbose=2)
-        assert result is True
-        with open(test_file1, 'r') as f:
-            content = f.read().strip()
-        assert content == "Overwritten content\nAdditional content"
-        
-        # Test case 5: Create a file in a non-existent directory
-        print("\nTest 5: Creating a file in a new directory")
-        nested_dir = os.path.join(test_dir, "nested", "path")
-        test_file2 = os.path.join(nested_dir, "test2.txt")
-        result = create_file(test_file2, content="Nested file content", verbose=2)
-        assert result is True
-        assert os.path.exists(test_file2)
-        
-        # Test case 6: Try to create a file that's actually a directory
-        print("\nTest 6: Trying to create a file with the same name as a directory (should fail)")
-        result = create_file(nested_dir, content="This should fail", verbose=2)
-        assert result is False
-        
-        print("\nAll tests passed!")
-        return True
-        
-    except AssertionError as e:
-        print(f"Test failed: {e}")
-        return False
-    finally:
-        # Clean up the temporary directory
-        print(f"\nCleaning up test directory: {test_dir}")
-        shutil.rmtree(test_dir)
-
-# Add this at the end of the main() function to run tests
-if "--test" in sys.argv:
-    test_file_creation()
-    return 0
-```
-
-This test function:
-1. Creates a temporary directory for testing
-2. Tests various scenarios like creating, overwriting, and appending to files
-3. Verifies that directories are created when needed
-4. Checks error conditions like trying to create a file with the same name as a directory
-5. Cleans up after itself by removing the temporary directory
-
-### Final Complete Code
-
-Here's the complete code for our file creation tool:
-
-```python
-#!/usr/bin/env python3
-"""
-File Creation Tool - A utility to create files and directories.
-
-Usage:
-    filecreate.py [options] <filepath> [<filepath> ...]
-    filecreate.py --test
-    filecreate.py -h | --help
-
-Options:
-    -f, --force           Overwrite existing files
-    -a, --append          Append to existing files
-    -s, --skip            Skip existing files (default)
-    -c, --content=TEXT    Add specified text to the file
-    -i, --interactive     Prompt for content interactively
-    -v, --verbose         Increase output verbosity
-    -q, --quiet           Suppress output except for errors
-    --test                Run self-test
-    -h, --help            Show this help message
-"""
-
-import os
-import sys
-import getopt
-import errno
 import tempfile
-import shutil
+from pathlib import Path
 
-class FileCreationError(Exception):
-    """Custom exception for file creation errors."""
-    pass
+SOURCE = '''
+"""logstat: summarise a log file. Exit code 0 = clean, 1 = errors found, 2 = usage problem."""
+import argparse
+import collections
+import json
+import sys
 
-def main():
-    """Main function to process command-line arguments and create files."""
-    # Default options
-    force = False
-    append = False
-    content = None
-    interactive = False
-    verbose = 1  # Default verbosity level (0=quiet, 1=normal, 2=verbose)
-    
-    # Run self-test if requested
-    if "--test" in sys.argv:
-        return 0 if test_file_creation() else 1
-    
+LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
+
+
+def parse_line(line):
+    """Return (level, message) for a line like '2025-03-14 12:00:00 ERROR disk full', or None."""
+    parts = line.rstrip("\\n").split(" ", 3)
+    if len(parts) < 4 or parts[2] not in LEVELS:
+        return None
+    return parts[2], parts[3]
+
+
+def summarise(lines, level=None, top=3):
+    levels = collections.Counter()
+    messages = collections.Counter()
+    skipped = 0
+    for line in lines:
+        if not line.strip():
+            continue
+        parsed = parse_line(line)
+        if parsed is None:
+            skipped += 1
+            continue
+        line_level, message = parsed
+        levels[line_level] += 1
+        if level is None or line_level == level:
+            messages[message] += 1
+    return {"levels": dict(levels), "top": messages.most_common(top), "skipped": skipped}
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(prog="logstat", description="Summarise a log file.")
+    parser.add_argument("file", nargs="?", help="log file (standard input if omitted)")
+    parser.add_argument("--level", choices=LEVELS, help="rank only messages of this level")
+    parser.add_argument("--top", type=int, default=3, help="how many messages to show")
+    parser.add_argument("--json", action="store_true", help="print JSON instead of text")
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    if args.top < 1:
+        print("logstat: --top must be at least 1", file=sys.stderr)
+        return 2
     try:
-        # Parse command-line options
-        opts, args = getopt.getopt(
-            sys.argv[1:], 
-            "hfasc:ivq", 
-            ["help", "force", "append", "skip", "content=", "interactive", "verbose", "quiet", "test"]
-        )
-    except getopt.GetoptError as e:
-        sys.stderr.write(f"Error: {e}\n")
-        print(__doc__)
-        return 1
-    
-    # Process options
-    for opt, arg in opts:
-        if opt in ("-h", "--help"):
-            print(__doc__)
-            return 0
-        elif opt in ("-f", "--force"):
-            force = True
-            append = False
-        elif opt in ("-a", "--append"):
-            append = True
-            force = False
-        elif opt in ("-c", "--content"):
-            content = arg
-        elif opt in ("-i", "--interactive"):
-            interactive = True
-        elif opt in ("-v", "--verbose"):
-            verbose = 2
-        elif opt in ("-q", "--quiet"):
-            verbose = 0
-    
-    # Check if there are file paths provided
-    if not args:
-        sys.stderr.write("Error: No file paths provided.\n")
-        print(__doc__)
-        return 1
-    
-    # If interactive mode is enabled, prompt for content
-    if interactive and content is None:
-        print("Enter content (press Ctrl+D on Unix/Linux or Ctrl+Z on Windows when finished):")
-        content_lines = []
-        try:
-            while True:
-                line = input()
-                content_lines.append(line)
-        except EOFError:
-            # End of input
-            content = "\n".join(content_lines)
-            if verbose > 0:
-                print("\nContent captured.")
-    
-    # Process each file path
-    success_count = 0
-    for filepath in args:
-        if create_file(filepath, force=force, append=append, content=content, verbose=verbose):
-            success_count += 1
-    
-    # Report results
-    total = len(args)
-    if verbose > 0:
-        print(f"\nSummary: {success_count} of {total} files processed successfully.")
-    
-    return 0 if success_count == total else 1
-
-def create_file(filepath, force=False, append=False, content=None, verbose=1):
-    """
-    Create a file at the specified path.
-    
-    Args:
-        filepath (str): Path to the file to create
-        force (bool): Whether to overwrite an existing file
-        append (bool): Whether to append to an existing file
-        content (str): Optional content to write to the file
-        verbose (int): Verbosity level (0=quiet, 1=normal, 2=verbose)
-        
-    Returns:
-        bool: True if successful, False otherwise
-    """
-    try:
-        # Normalize and expand the file path
-        filepath = os.path.abspath(os.path.expanduser(filepath))
-        
-        if verbose > 1:
-            print(f"Processing file: {filepath}")
-        
-        # Check if the file already exists
-        if os.path.exists(filepath):
-            if os.path.isdir(filepath):
-                raise FileCreationError(f"Path '{filepath}' is a directory, not a file")
-                
-            if force:
-                mode = 'w'
-                action = "Overwriting"
-            elif append:
-                mode = 'a'
-                action = "Appending to"
-            else:
-                raise FileCreationError(f"File '{filepath}' already exists. Use -f to overwrite or -a to append.")
+        if args.file:
+            with open(args.file, encoding="utf-8") as handle:
+                report = summarise(handle, args.level, args.top)
         else:
-            mode = 'w'
-            action = "Creating"
-            
-            # Get the directory part of the path
-            directory = os.path.dirname(filepath)
-            
-            # Create the directory if it doesn't exist
-            if directory and not os.path.exists(directory):
-                try:
-                    if verbose > 0:
-                        print(f"Creating directory: {directory}")
-                    os.makedirs(directory)
-                except OSError as e:
-                    if e.errno == errno.EACCES:
-                        raise FileCreationError(f"Permission denied to create directory '{directory}'")
-                    else:
-                        raise FileCreationError(f"Cannot create directory '{directory}': {e}")
-        
-        try:
-            # Create or modify the file
-            with open(filepath, mode) as f:
-                if content is not None:
-                    if verbose > 1:
-                        content_preview = content[:50] + "..." if len(content) > 50 else content
-                        print(f"Writing content: {content_preview}")
-                    f.write(content)
-                    if not content.endswith('\n'):
-                        f.write('\n')
-        except IOError as e:
-            if e.errno == errno.EACCES:
-                raise FileCreationError(f"Permission denied to write to '{filepath}'")
-            else:
-                raise FileCreationError(f"Cannot write to '{filepath}': {e}")
-        
-        if verbose > 0:
-            print(f"{action} file: {filepath}")
-        return True
-        
-    except FileCreationError as e:
-        sys.stderr.write(f"Error: {e}\n")
-        return False
-    except Exception as e:
-        sys.stderr.write(f"Unexpected error processing '{filepath}': {e}\n")
-        if verbose > 1:
-            import traceback
-            traceback.print_exc(file=sys.stderr)
-        return False
+            report = summarise(sys.stdin, args.level, args.top)
+    except FileNotFoundError:
+        print(f"logstat: no such file: {args.file}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(report, sort_keys=True))
+    else:
+        for name in LEVELS:
+            if name in report["levels"]:
+                print(f"{name:<9}{report['levels'][name]}")
+        for message, count in report["top"]:
+            print(f"{count:>4}  {message}")
+        if report["skipped"]:
+            print(f"({report['skipped']} unreadable lines skipped)", file=sys.stderr)
+    return 1 if report["levels"].get("ERROR") or report["levels"].get("CRITICAL") else 0
 
-def test_file_creation():
-    """Test the file creation functionality."""
-    # Create a temporary directory for testing
-    test_dir = tempfile.mkdtemp()
-    print(f"Created test directory: {test_dir}")
-    
-    try:
-        # Test case 1: Create a simple file
-        test_file1 = os.path.join(test_dir, "test1.txt")
-        print("\nTest 1: Creating a new file")
-        result = create_file(test_file1, content="Test content", verbose=2)
-        assert result is True
-        assert os.path.exists(test_file1)
-        
-        # Test case 2: Attempt to create the same file (should fail)
-        print("\nTest 2: Creating a file that already exists (should fail)")
-        result = create_file(test_file1, content="Different content", verbose=2)
-        assert result is False
-        
-        # Test case 3: Force overwrite an existing file
-        print("\nTest 3: Force overwriting an existing file")
-        result = create_file(test_file1, force=True, content="Overwritten content", verbose=2)
-        assert result is True
-        with open(test_file1, 'r') as f:
-            content = f.read().strip()
-        assert content == "Overwritten content"
-        
-        # Test case 4: Append to an existing file
-        print("\nTest 4: Appending to an existing file")
-        result = create_file(test_file1, append=True, content="Additional content", verbose=2)
-        assert result is True
-        with open(test_file1, 'r') as f:
-            content = f.read().strip()
-        assert content == "Overwritten content\nAdditional content"
-        
-        # Test case 5: Create a file in a non-existent directory
-        print("\nTest 5: Creating a file in a new directory")
-        nested_dir = os.path.join(test_dir, "nested", "path")
-        test_file2 = os.path.join(nested_dir, "test2.txt")
-        result = create_file(test_file2, content="Nested file content", verbose=2)
-        assert result is True
-        assert os.path.exists(test_file2)
-        
-        # Test case 6: Try to create a file that's actually a directory
-        print("\nTest 6: Trying to create a file with the same name as a directory (should fail)")
-        result = create_file(nested_dir, content="This should fail", verbose=2)
-        assert result is False
-        
-        print("\nAll tests passed!")
-        return True
-        
-    except AssertionError as e:
-        print(f"Test failed: {e}")
-        return False
-    finally:
-        # Clean up the temporary directory
-        print(f"\nCleaning up test directory: {test_dir}")
-        shutil.rmtree(test_dir)
 
 if __name__ == "__main__":
     sys.exit(main())
+'''
+
+LOG = """2025-03-14 12:00:00 INFO started
+2025-03-14 12:00:01 ERROR payment failed
+2025-03-14 12:00:02 ERROR payment failed
+2025-03-14 12:00:03 WARNING slow query
+garbage line
+2025-03-14 12:00:04 INFO started
+"""
+
+with tempfile.TemporaryDirectory() as folder:
+    tool = Path(folder, "logstat.py")
+    tool.write_text(SOURCE.lstrip("\n"))
+    Path(folder, "app.log").write_text(LOG)
+    Path(folder, "clean.log").write_text("2025-03-14 12:00:00 INFO ok\n")
+
+    def run(*args, stdin=None):
+        result = subprocess.run([sys.executable, str(tool), *args], capture_output=True, text=True, input=stdin, cwd=folder)
+        return result.returncode, result.stdout, result.stderr
+
+    cases = [["app.log"], ["app.log", "--level", "ERROR", "--top", "1"], ["app.log", "--json"], ["clean.log"],
+             ["missing.log"], ["--top", "0", "app.log"], ["app.log", "--level", "LOUD"]]
+    for args in cases:
+        code, out, err = run(*args)
+        print("$ logstat", " ".join(args), "-> exit", code)
+        for line in out.splitlines():
+            print("   ", line)
+        for line in err.strip().splitlines()[-1:]:
+            print("   stderr:", line)
+    print("from standard input, exit code:", run(stdin=LOG)[0])
 ```
 
-## How to Use the File Creation Tool
-
-Here are some examples of how to use our file creation tool:
-
-### 1. Basic Usage: Create a Single File
-
-```
-python filecreate.py myfile.txt
-```
-
-This creates `myfile.txt` in the current directory if it doesn't already exist.
-
-### 2. Create Multiple Files
-
-```
-python filecreate.py file1.txt file2.txt file3.txt
-```
-
-This creates three files: `file1.txt`, `file2.txt`, and `file3.txt`.
-
-### 3. Create a File with Content
-
-```
-python filecreate.py --content="Hello, World!" greeting.txt
-```
-
-This creates `greeting.txt` with the content "Hello, World!".
-
-### 4. Create a File in a New Directory
-
-```
-python filecreate.py new_directory/myfile.txt
+```text {filename="Output"}
+$ logstat app.log -> exit 1
+    INFO     2
+    WARNING  1
+    ERROR    2
+       2  started
+       2  payment failed
+       1  slow query
+   stderr: (1 unreadable lines skipped)
+$ logstat app.log --level ERROR --top 1 -> exit 1
+    INFO     2
+    WARNING  1
+    ERROR    2
+       2  payment failed
+   stderr: (1 unreadable lines skipped)
+$ logstat app.log --json -> exit 1
+    {"levels": {"ERROR": 2, "INFO": 2, "WARNING": 1}, "skipped": 1, "top": [["started", 2], ["payment failed", 2], ["slow query", 1]]}
+$ logstat clean.log -> exit 0
+    INFO     1
+       1  ok
+$ logstat missing.log -> exit 2
+   stderr: logstat: no such file: missing.log
+$ logstat --top 0 app.log -> exit 2
+   stderr: logstat: --top must be at least 1
+$ logstat app.log --level LOUD -> exit 2
+   stderr: logstat: error: argument --level: invalid choice: 'LOUD' (choose from 'DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL')
+from standard input, exit code: 1
 ```
 
-This creates the directory `new_directory` if it doesn't exist and then creates `myfile.txt` inside it.
+Read the results as a user would:
+- The default run lists the counts per level and the top messages. The unreadable line is reported on **standard error**, so it does not pollute the results.
+- `--level ERROR --top 1` ranks only the error messages, and shows one.
+- `--json` prints the same report in a machine-readable form.
+- The exit code is `1` when the log has errors, `0` when it is clean, and `2` for a missing file or a bad option. `argparse` produced the last error message by itself.
 
-### 5. Overwrite an Existing File
+{{< part "ops" "Making a tool that others can rely on" >}}
 
-```
-python filecreate.py --force --content="New content" existing_file.txt
-```
+- **Keep logic out of `main`.** `summarise` and `parse_line` are plain functions that take lines and return data. You can test them without a terminal. `main` only connects arguments, files and printing.
+- **Test `main` too.** Pass the arguments as a list (`main(["app.log", "--json"])`) and check the return value. Pass in the streams (stdin, stdout) as parameters if you need to capture the output.
+- **Exit codes are part of your interface.** Document them. Do not change what a code means later. Scripts and CI jobs depend on it. Use `sys.exit(main())`, and never print an error and then exit with `0`.
+- **Messages for humans go to stderr, results go to stdout.** A tool that mixes them breaks pipelines.
+- **Help is documentation.** Every option has a `help=` text. `--help` should show an example for the common case.
+- **Install it as a command.** In `pyproject.toml`, an entry point (`[project.scripts] logstat = "logstat:main"`) makes `pip install .` create a real `logstat` command.
+- **Handle large inputs.** The tool reads line by line, so a 10 GB log uses the same memory as a small one. Avoid `read()` on input of unknown size.
+- **Handle the pipe being closed.** `logstat app.log | head -1` closes the pipe early. A robust tool catches `BrokenPipeError` and exits quietly.
+- **Do not trust arguments.** A file name from the command line may be a path that you should not open. For tools that run with high privileges (cron as root), validate paths and never build shell commands from arguments.
+- **Do not print secrets.** Pass secrets through environment variables or files with strict permissions, and not as arguments (arguments are visible in `ps`).
 
-This overwrites `existing_file.txt` with "New content" even if the file already exists.
+| Symptom | Likely cause | First action |
+|---|---|---|
+| The tool hangs when started with no file | It is waiting for standard input | Press Ctrl-D, or pass a file |
+| A script cannot tell success from failure | The tool always exits with `0` | Return proper exit codes |
+| `> report.txt` contains warnings | Messages are printed to stdout | Print them to stderr |
+| `BrokenPipeError` with `| head` | The reader closed the pipe | Catch it and exit |
 
-### 6. Append to an Existing File
+{{< part "impact" "What you can do now" >}}
 
-```
-python filecreate.py --append --content="Additional content" existing_file.txt
-```
+- Build a tool with `argparse`, standard input and output, error messages and exit codes.
+- Separate logic from the command-line layer so that both can be tested.
+- Plan how a tool is documented, installed and run safely in automation.
 
-This adds "Additional content" to the end of `existing_file.txt` if it exists.
+{{< callout type="exercise" title="Exercise: A word-frequency tool" >}}
+Write `main(argv=None, stdin=None, stdout=None)` for a tool `wordfreq` that counts the words in a text. It takes an optional file name (if there is none, it reads `stdin`) and `--top N` (default 3). It prints lines like `3 the` (count, then word, most frequent first, ties in alphabetical order), with words made lower case and punctuation removed from the edges. It returns `0`, or `2` and prints a message to `stderr` for a missing file. Use `argparse`, and accept the streams as parameters so that you can test the tool in memory.
+{{< /callout >}}
 
-### 7. Interactive Mode: Enter Content Manually
+<details>
+<summary>Show a solution</summary>
 
-```
-python filecreate.py --interactive myfile.txt
-```
+```python {check=true}
+import argparse
+import collections
+import io
+import sys
+import tempfile
+from pathlib import Path
 
-This prompts you to enter content for `myfile.txt`. Press Ctrl+D (Unix/Linux) or Ctrl+Z followed by Enter (Windows) when you're done entering content.
-
-### 8. Increase Verbosity for More Details
-
-```
-python filecreate.py --verbose new_directory/myfile.txt
-```
-
-This shows more details about the file creation process.
-
-### 9. Quiet Mode: Minimal Output
-
-```
-python filecreate.py --quiet myfile.txt
-```
-
-This creates `myfile.txt` with minimal output, showing only errors if they occur.
-
-## Run Self-Tests
-
-```
-python filecreate.py --test
-```
-
-This runs the self-tests to verify that the tool is working correctly.
-
-## Understanding the Implementation
-
-Let's break down the key components of our file creation tool:
-
-### 1. Command-Line Argument Parsing
-
-We use the `getopt` module to parse command-line arguments. This allows users to specify options and file paths when running the tool.
-
-```python
-opts, args = getopt.getopt(
-    sys.argv[1:], 
-    "hfasc:ivq", 
-    ["help", "force", "append", "skip", "content=", "interactive", "verbose", "quiet", "test"]
-)
-```
-
-The short options (like `-f`) and long options (like `--force`) provide flexibility for users.
-
-### 2. File Creation Logic
-
-The core functionality is in the `create_file()` function, which:
-- Normalizes and expands file paths
-- Checks if the file already exists
-- Creates directories if needed
-- Handles different modes (create, overwrite, append)
-- Writes content to the file
-
-The function returns `True` if successful and `False` otherwise, which allows the calling code to track successes and failures.
-
-### 3. Error Handling
-
-We use a custom exception class `FileCreationError` to represent specific file creation errors. This allows us to distinguish between expected errors (like a file already existing) and unexpected errors.
-
-```python
-class FileCreationError(Exception):
-    """Custom exception for file creation errors."""
-    pass
-```
-
-We catch and handle errors at multiple levels:
-- Permission errors when creating directories or writing files
-- Path validation errors (like trying to create a file with the same name as a directory)
-- Unexpected errors with traceback information in verbose mode
-
-### 4. Verbosity Levels
-
-We implement three verbosity levels to control the amount of output:
-- Quiet (0): Only show errors
-- Normal (1): Show important actions and summaries
-- Verbose (2): Show detailed information and previews of content
-
-This allows users to choose the level of detail that suits their needs.
-
-### 5. Testing
-
-The `test_file_creation()` function verifies that the tool behaves as expected in various scenarios. It uses a temporary directory for testing and cleans up afterward, ensuring that tests don't leave files on the user's system.
-
-## Extending the Tool
-
-Here are some ways you could extend this tool for more advanced use cases:
-
-### 1. Template Support
-
-Add support for file templates:
-
-```python
-# Example implementation
-def load_template(template_name):
-    """Load a template from a templates directory."""
-    template_dir = os.path.join(os.path.dirname(__file__), "templates")
-    template_path = os.path.join(template_dir, template_name)
-    
-    if not os.path.exists(template_path):
-        raise FileCreationError(f"Template '{template_name}' not found")
-    
-    with open(template_path, 'r') as f:
-        return f.read()
-
-# Add a command-line option
-elif opt in ("-t", "--template"):
+def main(argv=None, stdin=None, stdout=None) -> int:
+    stdin = stdin or sys.stdin
+    stdout = stdout or sys.stdout
+    parser = argparse.ArgumentParser(prog="wordfreq")
+    parser.add_argument("file", nargs="?")
+    parser.add_argument("--top", type=int, default=3)
+    args = parser.parse_args(argv)
     try:
-        content = load_template(arg)
-    except FileCreationError as e:
-        sys.stderr.write(f"Error: {e}\n")
-        return 1
+        if args.file:
+            with open(args.file, encoding="utf-8") as handle:
+                text = handle.read()
+        else:
+            text = stdin.read()
+    except FileNotFoundError:
+        print(f"wordfreq: no such file: {args.file}", file=sys.stderr)
+        return 2
+    words = [word.strip(".,;:!?\"'()").lower() for word in text.split()]
+    counts = collections.Counter(word for word in words if word)
+    ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    for word, count in ranked[:args.top]:
+        print(count, word, file=stdout)
+    return 0
+
+out = io.StringIO()
+assert main(["--top", "2"], stdin=io.StringIO("The cat. The dog! the end, cat?"), stdout=out) == 0
+assert out.getvalue() == "3 the\n2 cat\n"
+
+with tempfile.TemporaryDirectory() as folder:
+    path = Path(folder, "text.txt")
+    path.write_text("b a b a c", encoding="utf-8")
+    out = io.StringIO()
+    assert main([str(path)], stdout=out) == 0
+    assert out.getvalue() == "2 a\n2 b\n1 c\n"                  # ties: alphabetical order
+    assert main([str(Path(folder, "missing.txt"))], stdout=io.StringIO()) == 2
+print("wordfreq works in memory and with files")
 ```
 
-### 2. File Permissions
+</details>
 
-Add support for setting file permissions:
+{{< quiz id="cli1" q="Where should a command-line tool print error messages?" options="To standard error|To standard output|Into the result file" answer="0" explain="Errors go to stderr so that redirecting stdout to a file keeps results and messages apart." >}}
 
-```python
-# Add a command-line option
-elif opt in ("--chmod"):
-    try:
-        chmod_mode = int(arg, 8)  # Parse octal number
-    except ValueError:
-        sys.stderr.write(f"Error: Invalid chmod mode '{arg}'\n")
-        return 1
+**Further reading**
 
-# Add to the create_file function
-if 'chmod_mode' in locals():
-    try:
-        os.chmod(filepath, chmod_mode)
-        if verbose > 1:
-            print(f"Changed permissions of '{filepath}' to {oct(chmod_mode)[2:]}")
-    except OSError as e:
-        raise FileCreationError(f"Cannot change permissions of '{filepath}': {e}")
-```
-
-### 3. Batch Processing from a File List
-
-Add support for reading file paths from a list file:
-
-```python
-# Add a command-line option
-elif opt in ("--file-list"):
-    try:
-        with open(arg, 'r') as f:
-            file_list = [line.strip() for line in f if line.strip()]
-        args.extend(file_list)
-    except IOError as e:
-        sys.stderr.write(f"Error reading file list '{arg}': {e}\n")
-        return 1
-```
-
-### 4. Backup Existing Files
-
-Add support for backing up existing files before overwriting them:
-
-```python
-# Add a command-line option
-elif opt in ("--backup"):
-    backup = True
-
-# Add to the create_file function
-if os.path.exists(filepath) and 'backup' in locals() and backup:
-    backup_path = filepath + ".bak"
-    try:
-        shutil.copy2(filepath, backup_path)
-        if verbose > 0:
-            print(f"Created backup: {backup_path}")
-    except IOError as e:
-        raise FileCreationError(f"Cannot create backup of '{filepath}': {e}")
-```
-
-## Conclusion
-
-We've built a robust command-line tool for file creation that:
-
-1. Creates files and directories as needed
-2. Handles existing files with options to overwrite, append, or skip
-3. Supports adding content from command-line arguments or interactive input
-4. Provides clear error messages with appropriate exit codes
-5. Includes comprehensive testing
-6. Offers different verbosity levels for user feedback
-
-This project demonstrates many important Python concepts:
-- Command-line argument parsing
-- File and directory operations
-- Error handling and custom exceptions
-- User interaction
-- Testing and validation
-
-The tool serves as a practical example of how Python can be used to create useful utilities that interact with the file system in a safe and user-friendly way.
-
-## Exercises
-
-**Exercise 1:** Add a `--recursive` option that creates recursively missing directories from the file path. For example, `filecreate.py --recursive dir/dir_1/file.txt` would create file in the missing `dir_1` directory
-
-**Exercise 2:** Implement a feature that allows specifying content from a file using a syntax like `--content-file=input.txt`.
-
-**Exercise 3:** Add support for file templates with variable substitution. For example, a template might contain placeholders like `{{name}}` that get replaced with values provided by the user.
-
-**Hint for Exercise 1:** You'll need to use the `glob` module to find directories that are missing.
-                
+- [Python Library: argparse](https://docs.python.org/3/library/argparse.html)
+- [Python Tutorial: Command line arguments](https://docs.python.org/3/tutorial/stdlib.html#command-line-arguments)
+- [Command Line Interface Guidelines](https://clig.dev/)

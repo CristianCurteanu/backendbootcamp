@@ -1,498 +1,143 @@
 ---
-title: 'Input and Output Statements'
-linkTitle: 'Input and Output Statements'
+title: "Input and Output"
+linkTitle: "Input and Output"
+description: "Learn how a program reads input and writes output with input and print, formats text with f-strings, and why standard streams matter for real tools."
 weight: 6
 ---
 
-## Input and Output Operations
+{{< part "concept" "Why input and output matter" >}}
 
-Input and output operations are fundamental to any programming language. They allow your program to interact with users, files, and other systems.
+A program that cannot take data in or show results is of no use. **Input** is data that comes into the program: what a user types, a file, a request from the network. **Output** is what goes out: text on the screen, a file, a response.
 
-### Basic Output with `print()`
+In Python the two basic tools are:
+- `print(...)` writes text to **standard output** (`stdout`).
+- `input(prompt)` reads one line from **standard input** (`stdin`) and returns it as a **string**, without the line break.
 
-The `print()` function displays text and variables to the console:
+Both of these use **standard streams**, one of the oldest ideas of Unix. A program writes normal output to `stdout` and error messages to **`stderr`**, and reads from `stdin`. The shell can connect them to files or to other programs (`python3 app.py > out.txt`, `cat data | python3 app.py`). Because of this, a program that uses these streams can be combined with others, in a script or a pipeline.
 
-```python
-# Simple print statement
-print("Hello, World!")
+Remember that **`input()` always returns text**. If you need a number, convert it, and decide what to do when the text is not a number.
 
-# Printing multiple items
-print("The answer is", 42)
+{{< part "code" "Read, convert and format" >}}
 
-# Printing with variables
-name = "Alice"
-age = 30
-print("Name:", name, "Age:", age)
-```
+`input()` waits for a person, so to make this example run on its own, we give the program a fake keyboard by replacing `sys.stdin`. In a real script you would not do this.
 
-The `print()` function has several useful parameters:
+```python {output=auto}
+import io
+import sys
 
-| Parameter | Description | Example |
-|-----------|-------------|---------|
-| `sep` | Separator between items (default is space) | `print("Hello", "World", sep="-")` |
-| `end` | String at the end (default is newline) | `print("Hello", end="! ")` |
-| `file` | File-like object to write to | `print("Log entry", file=log_file)` |
-| `flush` | Whether to flush the stream | `print("Progress", flush=True)` |
+sys.stdin = io.StringIO("Ada\n36\nnot a number\n")      # a fake keyboard, for this demo only
 
-```python
-# Using print parameters
-print("Apple", "Banana", "Cherry", sep=" | ")  # Apple | Banana | Cherry
+name = input("Name: ")                                    # the prompt goes to stdout
+age = int(input("Age: "))
+print()
+print(f"{name} is {age} years old.")
 
-# Preventing new line with end parameter
-print("Hello", end=" ")
-print("World!")  # Hello World!
-
-# Printing a numbered list
-for i in range(1, 4):
-    print(i, end=". ")
-    print(f"Item {i}")
-# Output:
-# 1. Item 1
-# 2. Item 2
-# 3. Item 3
-```
-
-### String Formatting in Output
-
-Python offers multiple ways to format strings for output:
-
-#### 1. f-strings (Python 3.6+)
-
-```python
-name = "Alice"
-age = 30
-print(f"Name: {name}, Age: {age}")  # Name: Alice, Age: 30
-
-# Expressions in f-strings
-print(f"Age in 5 years: {age + 5}")  # Age in 5 years: 35
-
-# Formatting specifications
-pi = 3.14159
-print(f"Pi to 2 decimal places: {pi:.2f}")  # Pi to 2 decimal places: 3.14
-```
-
-#### 2. `str.format()` method
-
-```python
-name = "Bob"
-age = 25
-print("Name: {}, Age: {}".format(name, age))  # Name: Bob, Age: 25
-
-# Positional references
-print("Age: {1}, Name: {0}".format(name, age))  # Age: 25, Name: Bob
-
-# Named references
-print("Name: {n}, Age: {a}".format(n=name, a=age))  # Name: Bob, Age: 25
-```
-
-#### 3. % operator (older style)
-
-```python
-name = "Charlie"
-age = 35
-print("Name: %s, Age: %d" % (name, age))  # Name: Charlie, Age: 35
-```
-
-**Important:**
-f-strings (introduced in Python 3.6) are the recommended approach for string formatting due to their readability and performance. They allow embedding expressions directly in string literals.
-
-### Basic Input with `input()`
-
-The `input()` function reads a line from the console (as a string):
-
-```python
-# Simple input
-name = input("Enter your name: ")
-print(f"Hello, {name}!")
-
-# Note: input() always returns a string
-age_str = input("Enter your age: ")
-age = int(age_str)  # Convert to integer
-print(f"In 5 years, you will be {age + 5} years old.")
-
-# Converting directly
-height = float(input("Enter your height in meters: "))
-print(f"Your height in centimeters: {height * 100}")
-```
-
-**Note:**
-Always validate user input before conversion to avoid errors. For example, if a user enters "twenty" when you expect a number, `int("twenty")` will raise a `ValueError`.
-
-```python
-# Safe input conversion
+raw = input("Next age: ")
 try:
-    age = int(input("Enter your age: "))
-    print(f"In 5 years, you will be {age + 5} years old.")
+    next_age = int(raw)
 except ValueError:
-    print("Invalid input. Please enter a number.")
+    print(f"{raw!r} is not a whole number")
 ```
 
-### Formatting Console Output
-
-You can enhance console output with various formatting techniques:
-
-```python
-# Creating tables
-print("Name\tAge\tCity")
-print("----\t---\t----")
-print("Alice\t30\tNew York")
-print("Bob\t25\tChicago")
-print("Charlie\t35\tSan Francisco")
-
-# Using f-strings for table formatting
-data = [
-    {"name": "Alice", "age": 30, "city": "New York"},
-    {"name": "Bob", "age": 25, "city": "Chicago"},
-    {"name": "Charlie", "age": 35, "city": "San Francisco"}
-]
-
-print(f"{'Name':<10}{'Age':<8}{'City':<15}")
-print(f"{'-'*10:<10}{'-'*8:<8}{'-'*15:<15}")
-for person in data:
-    print(f"{person['name']:<10}{person['age']:<8}{person['city']:<15}")
+```text {filename="Output"}
+Name: Age: 
+Ada is 36 years old.
+Next age: 'not a number' is not a whole number
 ```
 
-Output:
-```
-Name      Age     City           
---------------    ---------------
-Alice     30      New York       
-Bob       25      Chicago        
-Charlie   35      San Francisco  
-```
+The fake keyboard gave the answers `Ada`, `36` and `not a number`. Notice what is going on: the conversion `int(...)` fails on bad input, and the program handles it. The prompts appear in the output because `input` writes them to `stdout`.
 
-In the format specifiers (`{value:<width}`):
-- `<` left-aligns text (default)
-- `>` right-aligns text
-- `^` centers text
-- The number represents the width
+`print` and f-strings give you control over the format:
 
-### Reading and Writing Files
+```python {output=auto}
+import sys
 
-File I/O is a common operation in Python programs:
+print("a", "b", "c")                         # a space between values
+print("a", "b", "c", sep="-")                # a custom separator
+print("no newline", end=" | ")
+print("same line")
+print("to stderr", file=sys.stderr)          # error messages go to stderr, not stdout
 
-#### Opening and Closing Files
-
-```python
-# Opening a file for reading ('r' is default mode)
-file = open("example.txt", "r")
-content = file.read()
-file.close()  # Important to close files
-
-# Better approach with context manager (automatically closes file)
-with open("example.txt", "r") as file:
-    content = file.read()
-    # File is automatically closed when the block ends
+price, quantity = 4.5, 3
+print(f"{price:.2f} x {quantity} = {price * quantity:8.2f}")      # 2 decimals, width 8
+print(f"{1234567.891:,.1f}")                                      # thousands separators
+print(f"{'left':<8}|{'right':>8}|{'mid':^8}|")                    # alignment
+print(f"{255:#x} {255:08b} {0.256:.1%}")                          # hex, binary, percent
+print(f"{price=}")                                                # name and value, useful for debugging
 ```
 
-#### File Modes
-
-| Mode | Description |
-|------|-------------|
-| `'r'` | Read (default) |
-| `'w'` | Write (create or truncate) |
-| `'a'` | Append (create if doesn't exist) |
-| `'x'` | Exclusive creation (fail if file exists) |
-| `'b'` | Binary mode (add to other modes) |
-| `'t'` | Text mode (default) |
-| `'+'` | Update (read and write) |
-
-#### Reading Files
-
-```python
-# Reading the entire file
-with open("example.txt", "r") as file:
-    content = file.read()
-    print(content)
-
-# Reading line by line
-with open("example.txt", "r") as file:
-    for line in file:
-        print(line.strip())  # strip() removes trailing newline
-
-# Reading all lines into a list
-with open("example.txt", "r") as file:
-    lines = file.readlines()
-    for line in lines:
-        print(line.strip())
+```text {filename="Output"}
+a b c
+a-b-c
+no newline | same line
+4.50 x 3 =    13.50
+1,234,567.9
+left    |   right|  mid   |
+0xff 11111111 25.6%
+price=4.5
 ```
 
-#### Writing Files
+Only the lines that go to `stdout` are shown in the output block. The `stderr` line is shown on a terminal, but it is a separate stream.
 
-```python
-# Writing to a file (creates or overwrites)
-with open("output.txt", "w") as file:
-    file.write("Hello, World!\n")
-    file.write("This is a new line.")
+{{< part "ops" "Input and output in real programs" >}}
 
-# Appending to a file
-with open("output.txt", "a") as file:
-    file.write("\nThis line is appended.")
+- **Never trust input.** Anything a user, a file or a network sends can be wrong, too long, or hostile. Validate it, convert it with care, and give a clear message.
+- **`input()` blocks.** A script that calls `input()` waits forever when it runs in a scheduler, a container or a pipeline with no keyboard. Real tools take **arguments** (the `argparse` module, module 9) and read files or `stdin` instead.
+- **Use `stderr` for messages and `stdout` for results.** Then `python3 tool.py > result.txt` writes only the results to the file, and the warnings remain on the screen.
+- **`print` is not logging.** For a real application use the `logging` module: it adds time, level and destination, and you can turn it on or off without changing code.
+- **Do not print secrets.** Passwords and tokens that you print end up in logs and terminals. For a password prompt use `getpass.getpass()`, which does not show the typed characters.
+- **Buffering.** Output may be held in a buffer and appear late when a program writes to a file or a pipe. Use `print(..., flush=True)` when timing matters, for example a progress line.
+- **Encoding.** Text is written in the encoding of the terminal or file, normally UTF-8. A wrong encoding shows as strange characters or `UnicodeEncodeError`.
 
-# Writing multiple lines
-lines = ["Line 1", "Line 2", "Line 3"]
-with open("output.txt", "w") as file:
-    file.writelines(line + "\n" for line in lines)
-```
+| Symptom | Likely cause | First action |
+|---|---|---|
+| `ValueError: invalid literal for int()` | Text that is not a number was converted | Catch `ValueError`, and ask again or report |
+| A script hangs in a scheduled job | It is waiting in `input()` | Use arguments or files instead of prompts |
+| Output is missing in a log file | Buffering | Use `flush=True`, or `python3 -u` |
 
-### Working with CSV Files
+{{< part "impact" "What you can do now" >}}
 
-CSV (Comma-Separated Values) files are commonly used for tabular data:
+- Read and convert input safely, and handle values that are not valid.
+- Format output precisely with f-strings, and use `stdout` and `stderr` correctly.
+- Explain why real tools use arguments and streams, not prompts.
 
-```python
-import csv
+{{< callout type="exercise" title="Exercise: Validate a quantity" >}}
+Write `read_quantity(prompt, source)` that reads from a file-like `source` (use `io.StringIO` in tests). It asks until the text is a whole number from 1 to 100, and returns that integer. Return the number of attempts together with the value, as a tuple. Use `source.readline()` and raise `EOFError` if the input ends before a valid value.
+{{< /callout >}}
 
-# Reading a CSV file
-with open("data.csv", "r", newline="") as file:
-    reader = csv.reader(file)
-    for row in reader:
-        print(row)  # row is a list of values
+<details>
+<summary>Show a solution</summary>
 
-# Reading a CSV with headers
-with open("data.csv", "r", newline="") as file:
-    reader = csv.DictReader(file)  # Assumes first row has headers
-    for row in reader:
-        print(row)  # row is a dictionary
+```python {check=true}
+import io
 
-# Writing a CSV file
-data = [
-    ["Name", "Age", "City"],
-    ["Alice", 30, "New York"],
-    ["Bob", 25, "Chicago"],
-    ["Charlie", 35, "San Francisco"]
-]
-
-with open("new_data.csv", "w", newline="") as file:
-    writer = csv.writer(file)
-    writer.writerows(data)
-
-# Writing a CSV with dictionaries
-data = [
-    {"Name": "Alice", "Age": 30, "City": "New York"},
-    {"Name": "Bob", "Age": 25, "City": "Chicago"},
-    {"Name": "Charlie", "Age": 35, "City": "San Francisco"}
-]
-
-with open("new_data.csv", "w", newline="") as file:
-    fieldnames = ["Name", "Age", "City"]
-    writer = csv.DictWriter(file, fieldnames=fieldnames)
-    writer.writeheader()
-    writer.writerows(data)
-```
-
-### Working with JSON Files
-
-JSON (JavaScript Object Notation) is a popular data format:
-
-```python
-import json
-
-# Reading JSON from a file
-with open("data.json", "r") as file:
-    data = json.load(file)
-    print(data)  # data is a Python dictionary or list
-
-# Writing Python data to a JSON file
-data = {
-    "people": [
-        {"name": "Alice", "age": 30, "city": "New York"},
-        {"name": "Bob", "age": 25, "city": "Chicago"},
-        {"name": "Charlie", "age": 35, "city": "San Francisco"}
-    ]
-}
-
-with open("new_data.json", "w") as file:
-    json.dump(data, file, indent=4)  # indent for pretty formatting
-```
-
-## Practical Example: Contact Manager
-
-Let's create a simple contact manager that demonstrates various input and output operations:
-
-```python
-import json
-import os
-
-def contact_manager():
-    """
-    A simple contact manager that demonstrates input/output operations.
-    """
-    contacts_file = "contacts.json"
-    contacts = []
-    
-    # Load existing contacts if the file exists
-    if os.path.exists(contacts_file):
-        try:
-            with open(contacts_file, "r") as file:
-                contacts = json.load(file)
-            print(f"Loaded {len(contacts)} contacts from {contacts_file}")
-        except json.JSONDecodeError:
-            print(f"Error loading {contacts_file}. Starting with empty contacts.")
-    
+def read_quantity(prompt: str, source) -> tuple[int, int]:
+    attempts = 0
     while True:
-        # Display menu
-        print("\nContact Manager")
-        print("===============")
-        print("1. View all contacts")
-        print("2. Add a contact")
-        print("3. Search contacts")
-        print("4. Save and exit")
-        
-        choice = input("\nEnter your choice (1-4): ")
-        
-        if choice == "1":
-            # View all contacts
-            if not contacts:
-                print("No contacts found.")
-            else:
-                print("\n{:<20} {:<15} {:<30}".format("Name", "Phone", "Email"))
-                print("-" * 65)
-                for contact in contacts:
-                    print("{:<20} {:<15} {:<30}".format(
-                        contact.get("name", "N/A"),
-                        contact.get("phone", "N/A"),
-                        contact.get("email", "N/A")
-                    ))
-        
-        elif choice == "2":
-            # Add a contact
-            name = input("Enter name: ")
-            phone = input("Enter phone number: ")
-            email = input("Enter email: ")
-            
-            contact = {"name": name, "phone": phone, "email": email}
-            contacts.append(contact)
-            print(f"Contact {name} added successfully.")
-        
-        elif choice == "3":
-            # Search contacts
-            search_term = input("Enter search term: ").lower()
-            found = False
-            
-            print("\n{:<20} {:<15} {:<30}".format("Name", "Phone", "Email"))
-            print("-" * 65)
-            
-            for contact in contacts:
-                name = contact.get("name", "").lower()
-                phone = contact.get("phone", "").lower()
-                email = contact.get("email", "").lower()
-                
-                if (search_term in name or 
-                    search_term in phone or 
-                    search_term in email):
-                    print("{:<20} {:<15} {:<30}".format(
-                        contact.get("name", "N/A"),
-                        contact.get("phone", "N/A"),
-                        contact.get("email", "N/A")
-                    ))
-                    found = True
-            
-            if not found:
-                print("No matching contacts found.")
-        
-        elif choice == "4":
-            # Save and exit
-            with open(contacts_file, "w") as file:
-                json.dump(contacts, file, indent=4)
-            print(f"Contacts saved to {contacts_file}")
-            break
-        
-        else:
-            print("Invalid choice. Please enter a number between 1 and 4.")
+        line = source.readline()
+        if line == "":
+            raise EOFError("input ended")
+        attempts += 1
+        text = line.strip()
+        if text.isdigit() and 1 <= int(text) <= 100:
+            return int(text), attempts
 
-# Run the contact manager
-if __name__ == "__main__":
-    contact_manager()
+assert read_quantity("Qty: ", io.StringIO("5\n")) == (5, 1)
+assert read_quantity("Qty: ", io.StringIO("abc\n0\n101\n-3\n42\n")) == (42, 5)
+try:
+    read_quantity("Qty: ", io.StringIO("abc\n"))
+except EOFError:
+    print("EOF handled")
+else:
+    raise AssertionError("expected EOFError")
 ```
 
-**Expected Output:**
-```
-Loaded 2 contacts from contacts.json
+</details>
 
-Contact Manager
-===============
-1. View all contacts
-2. Add a contact
-3. Search contacts
-4. Save and exit
+{{< quiz id="py6" q="What type does input() always return?" options="str, a string|int|It depends on what the user types" answer="0" explain="input returns text. You must convert it yourself, for example with int()." >}}
 
-Enter your choice (1-4): 1
+**Further reading**
 
-Name                 Phone           Email                         
------------------------------------------------------------------
-John Doe            555-123-4567    john.doe@example.com         
-Jane Smith          555-987-6543    jane.smith@example.com       
-
-Contact Manager
-===============
-1. View all contacts
-2. Add a contact
-3. Search contacts
-4. Save and exit
-
-Enter your choice (1-4): 2
-Enter name: Alice Johnson
-Enter phone number: 555-555-5555
-Enter email: alice.j@example.com
-Contact Alice Johnson added successfully.
-
-Contact Manager
-===============
-1. View all contacts
-2. Add a contact
-3. Search contacts
-4. Save and exit
-
-Enter your choice (1-4): 4
-Contacts saved to contacts.json
-```
-
-## Common I/O Issues and Best Practices
-
-1. **Always use context managers** (`with` statement) when working with files to ensure they are properly closed, even if an exception occurs.
-
-2. **Handle file exceptions** properly:
-   ```python
-   try:
-       with open("file.txt", "r") as file:
-           content = file.read()
-   except FileNotFoundError:
-       print("The file does not exist.")
-   except PermissionError:
-       print("You don't have permission to access this file.")
-   except Exception as e:
-       print(f"An error occurred: {e}")
-   ```
-
-3. **Validate user input** before processing:
-   ```python
-   while True:
-       try:
-           age = int(input("Enter your age: "))
-           if age < 0 or age > 120:
-               print("Please enter a valid age between 0 and 120.")
-               continue
-           break
-       except ValueError:
-           print("Please enter a valid number.")
-   ```
-
-4. **Use appropriate file modes** to avoid accidentally overwriting data.
-
-5. **Consider character encoding** when working with text files:
-   ```python
-   with open("file.txt", "r", encoding="utf-8") as file:
-       content = file.read()
-   ```
-
-## Exercises
-
-**Exercise 1:** Write a program that asks the user for their name, age, and favorite color. Then display a formatted message that includes this information.
-
-**Exercise 2:** Create a program that reads a text file, counts the number of lines, words, and characters, and displays the results.
-
-**Exercise 3:** Build a simple note-taking application that allows the user to add notes, view all notes, and save them to a file. When the program starts, it should load any existing notes from the file.
-
-**Hint for Exercise 1:** Use the `input()` function to get user information and f-strings to format the output message.
-
-In the next section, we'll explore conditional statements in Python, learning how to make decisions in your programs based on different conditions.
+- [Python Tutorial: Input and output](https://docs.python.org/3/tutorial/inputoutput.html)
+- [Python Library: print](https://docs.python.org/3/library/functions.html#print)
+- [Format String Syntax](https://docs.python.org/3/library/string.html#format-string-syntax)

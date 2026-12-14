@@ -181,6 +181,23 @@
     line-height: 1.05;
   }
 
+  /* Learning map rows: --cols sets cards per line on wide screens. */
+  .map-grid {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 640px) {
+    .map-grid {
+      grid-template-columns: repeat(min(var(--cols, 3), 2), minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .map-grid {
+      grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+    }
+  }
+
   /* Buttons ------------------------------------------------------- */
   .btn {
     display: inline-flex;
@@ -737,4 +754,30 @@
     background: #fff;
     color: #000;
   }
+}
+
+/* Mermaid diagrams (rendered client-side, see assets/js/mermaid.js). */
+.diagram {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  overflow-x: auto;
+  text-align: center;
+  border: 1px solid rgb(128 128 128 / 0.3);
+  border-radius: 0.75rem;
+}
+.diagram pre.mermaid {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.85rem;
+}
+.diagram pre.mermaid:not([data-processed]) {
+  text-align: left;
+  opacity: 0.7;
+}
+.diagram svg {
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
 }

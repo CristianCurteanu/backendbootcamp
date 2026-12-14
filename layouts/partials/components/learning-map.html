@@ -1,27 +1,65 @@
-{{- /* Four-level map. Data: data/learning_map.yaml */ -}}
-<div class="grid grid-cols-[repeat(auto-fit,minmax(min(270px,100%),1fr))] gap-5">
-  {{- range site.Data.learning_map }}
-  {{- $lv := . }}
-  <article class="flex flex-col gap-4 rounded-2xl border border-line bg-panel p-6">
-    <div class="flex items-center justify-between">
-      <span class="eyebrow">Level {{ .level }} · {{ .label }}</span>
-      <div class="flex gap-1" aria-hidden="true">
-        {{- range seq 4 }}<span class="h-1.5 w-[18px] rounded-[3px] {{ if le . $lv.level }}bg-ink{{ else }}bg-line{{ end }}"></span>{{ end }}
-      </div>
-    </div>
-    <h3 class="display text-[30px] tracking-[-0.025em]">{{ .title }}</h3>
-    <p class="min-h-[70px] text-[15px] text-ink2">{{ .blurb }}</p>
-    <ul class="flex flex-col">
-      {{- range .topics }}
-      <li class="border-t border-line-soft">
-        {{- if .url }}<a href="{{ .url }}" class="flex min-h-16 items-center justify-between gap-3 py-2.5 text-ink no-underline">
-        {{- else }}<div class="flex min-h-16 items-center justify-between gap-3 py-2.5">{{ end }}
-          <span class="flex flex-col"><strong class="text-base">{{ .name }}</strong><span class="text-[13px] text-muted">{{ .sub }}</span></span>
-          <span class="rounded-full border px-2.5 py-px font-mono text-[11px] uppercase tracking-[0.08em] {{ if eq .status "live" }}on-part border-[#16181d] bg-[#c4e8ce]{{ else }}border-line-strong text-muted{{ end }}">{{ if eq .status "live" }}Live{{ else }}Soon{{ end }}</span>
-        {{- if .url }}</a>{{ else }}</div>{{ end }}
+{{- /*
+  Learning map, driven by content/tutorials/_index.md front matter:
+
+  learning_map:
+    - title: Build a service            # row heading
+      description: One sentence.        # row intro
+      per_line: 4                       # cards per line on wide screens (1-4, default 3)
+      level: 2                          # level number; rows of one level follow each other
+      level_title: Core stack           # only on the FIRST row of a level: prints the level header
+      label: Junior                     # optional, shown as "Level 2 · Junior"
+      level_description: What the learner can do after this level.   # optional
+      tutorials:
+        - title: Python                 # card title
+          description: One line.        # card text
+          folder: python                # optional; default is urlize(title)
+
+  A tutorial is "live" when content/tutorials/<folder>/ exists. Its link is that
+  folder's URL. Otherwise it renders as "soon" without a link.
+*/ -}}
+{{- with site.GetPage "/tutorials" }}
+<div class="flex flex-col gap-8" data-learning-map>
+  {{- range $i, $row := .Params.learning_map }}
+  {{- $cols := int ($row.per_line | default 3) }}
+  {{- if lt $cols 1 }}{{ $cols = 1 }}{{ end }}{{ if gt $cols 4 }}{{ $cols = 4 }}{{ end }}
+  {{- with $row.level_title }}
+  <div class="{{ if $i }}mt-10 {{ end }}flex max-w-[760px] flex-col gap-2 border-t-2 border-ink pt-6" data-level-header>
+    <p class="eyebrow text-accent-text">Level {{ $row.level }}{{ with $row.label }} · {{ . }}{{ end }}</p>
+    <h3 class="display text-[clamp(30px,3.6vw,40px)] tracking-[-0.03em]">{{ . }}</h3>
+    {{- with $row.level_description }}<p class="text-[17px] text-ink2">{{ . }}</p>{{ end }}
+  </div>
+  {{- end }}
+  <section aria-labelledby="map-row-{{ add $i 1 }}">
+    <header class="mb-5 flex max-w-[720px] flex-col gap-1">
+      <h4 id="map-row-{{ add $i 1 }}" class="font-display text-[22px] font-extrabold tracking-[-0.02em]">{{ $row.title }}</h4>
+      {{- with $row.description }}<p class="text-base text-ink2">{{ . }}</p>{{ end }}
+    </header>
+    <ul class="map-grid" style="--cols: {{ $cols }}">
+      {{- range $row.tutorials }}
+      {{- $folder := .folder | default (urlize .title) }}
+      {{- $page := site.GetPage (printf "/tutorials/%s" $folder) }}
+      {{- $live := and $page (eq $page.Type "tutorial") }}
+      {{- $lessons := 0 }}
+      {{- if $live }}{{ range $page.Sections }}{{ range .Sections }}{{ $lessons = add $lessons (len .Sections) }}{{ end }}{{ end }}{{ end }}
+      <li class="flex">
+        {{- if $live }}
+        <a href="{{ $page.RelPermalink }}" class="lift flex w-full flex-col gap-3 rounded-2xl border-[1.5px] border-ink bg-panel p-6 text-ink no-underline" data-tutorial-card data-tutorial="{{ $page.RelPermalink }}" data-total="{{ $lessons }}">
+        {{- else }}
+        <div class="flex w-full flex-col gap-3 rounded-2xl border border-line bg-panel p-6">
+        {{- end }}
+          <div class="flex items-start justify-between gap-3">
+            <strong class="font-display text-[22px] font-extrabold leading-[1.15] tracking-[-0.02em]">{{ .title }}</strong>
+            <span class="shrink-0 rounded-full border px-2.5 py-px font-mono text-[11px] uppercase tracking-[0.08em] {{ if $live }}on-part border-[#16181d] bg-[#c4e8ce]{{ else }}border-line-strong text-muted{{ end }}">{{ if $live }}Live{{ else }}Soon{{ end }}</span>
+          </div>
+          {{- with .description }}<p class="text-[15px] {{ if $live }}text-ink2{{ else }}text-muted{{ end }}">{{ . }}</p>{{ end }}
+          {{- if $live }}
+          <span class="mt-auto flex items-center justify-between gap-3 pt-2 text-[15px] font-semibold"><span>Open the track →</span><span class="text-sm font-medium text-muted" data-progress-label hidden></span></span>
+          {{- end }}
+        {{- if $live }}</a>{{ else }}</div>{{ end }}
       </li>
       {{- end }}
     </ul>
-  </article>
+  </section>
   {{- end }}
 </div>
+{{- end }}

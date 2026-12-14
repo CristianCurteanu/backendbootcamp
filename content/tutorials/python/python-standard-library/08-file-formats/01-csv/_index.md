@@ -31,6 +31,15 @@ for row in csv.DictReader(io.StringIO(text)):
     print(row["id"], row["name"], "|", row["note"])
 ```
 
+```text {filename="Output"}
+id,name,note
+1,Ana,"likes tea, no sugar"
+2,Bob,"said ""hi"""
+
+1 Ana | likes tea, no sugar
+2 Bob | said "hi"
+```
+
 - `DictWriter` and `DictReader` use column names. They are easier to read than index numbers.
 - The writer adds quotes when needed. The reader removes them.
 - With real files, open them with `newline=""` and an `encoding`.
@@ -48,6 +57,10 @@ import io
 
 row = next(csv.DictReader(io.StringIO("id,age\n7,31\n")))
 print(row, type(row["age"]).__name__, int(row["age"]) + 1)
+```
+
+```text {filename="Output"}
+{'id': '7', 'age': '31'} str 32
 ```
 
 {{< part "impact" "What you can do now" >}}

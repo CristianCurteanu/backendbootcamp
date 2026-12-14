@@ -32,7 +32,7 @@ print(restored == job, restored)
 
 ```text {filename="Output"}
 bytes True
-True Job(id=7, tags={'billing', 'urgent'})
+True Job(id=7, tags={'urgent', 'billing'})
 ```
 
 - `dumps` returns bytes. `dump(obj, file)` writes to a file opened with `"wb"`.

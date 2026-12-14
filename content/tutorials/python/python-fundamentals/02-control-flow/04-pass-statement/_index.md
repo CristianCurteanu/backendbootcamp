@@ -1,288 +1,163 @@
 ---
-title: 'Pass Statement'
-linkTitle: 'Pass Statement'
+title: "The pass Statement"
+linkTitle: "The pass Statement"
+description: "Learn what pass does, how to use it for placeholders and empty classes, why silent except pass hides bugs, and better ways to write stubs."
 weight: 4
 ---
 
-The `pass` statement is a null operation in Python. When executed, nothing happens. It's useful as a placeholder when a statement is syntactically required but you don't want to execute any code.
+{{< part "concept" "Why pass exists" >}}
 
-## Basic Usage
+In Python a block cannot be empty. After `if x:` or `def f():` the interpreter expects at least one indented statement. **`pass`** is a statement that **does nothing**. It satisfies the syntax when you have nothing to write yet, or when doing nothing is correct.
 
-The `pass` statement allows you to create minimal classes, functions, or code blocks that do nothing:
+Common uses:
+- **A placeholder** while you sketch the structure of a program: a function, class or branch that you will fill in later.
+- **An intentionally empty class**, for example a custom exception that needs no extra code.
+- **"Do nothing" in a branch**, when a case is valid but needs no action.
 
-```python
-def function_not_implemented_yet():
-    pass  # Will be implemented later
+There are alternatives. The ellipsis `...` also works as a placeholder body. A **docstring** is a statement too, so a function with only a docstring needs no `pass`. And for work that you have not done yet, `raise NotImplementedError` is better than `pass`, because it fails loudly when somebody calls the unfinished code.
 
-class EmptyClass:
-    pass  # Will add methods and attributes later
+{{< part "code" "Placeholders and empty classes" >}}
 
-if some_condition:
-    pass  # Nothing to do in this case, but code is syntactically correct
-else:
-    # Do something
+```python {output=auto}
+class ConfigError(Exception):
+    pass                                     # an exception that needs no extra code
+
+class Plugin:
+    def start(self) -> None:
+        raise NotImplementedError("subclasses must implement start()")
+
+class Logger(Plugin):
+    def start(self) -> None:
+        print("logger started")
+
+def later():
+    ...                                      # a stub: Ellipsis is a valid statement
+
+for code in (200, 301, 404):
+    if code == 200:
+        print("ok")
+    elif code == 301:
+        pass                                 # valid case, nothing to do
+    else:
+        print("error", code)
+
+Logger().start()
+try:
+    Plugin().start()
+except NotImplementedError as error:
+    print("NotImplementedError:", error)
+
+try:
+    raise ConfigError("missing key")
+except ConfigError as error:
+    print("ConfigError:", error)
+print(later())
 ```
 
-## Common Use Cases
+```text {filename="Output"}
+ok
+error 404
+logger started
+NotImplementedError: subclasses must implement start()
+ConfigError: missing key
+None
+```
 
-### 1. Creating Placeholder Functions or Classes
+- `pass` in the class made an exception class in one line.
+- Calling the unfinished `Plugin.start()` failed loudly. With `pass` it would silently do nothing, and you might not notice for weeks.
 
-During development, you might want to define the structure of your program before implementing all the details:
+The dangerous use is `except: pass`:
 
-```python
-def calculate_tax(income):
-    pass  # Will implement tax calculation later
+```python {output=auto}
+import contextlib
+import os
+import tempfile
+from pathlib import Path
 
-def save_to_database(data):
-    pass  # Will implement database functionality later
+with tempfile.TemporaryDirectory() as folder:
+    missing = Path(folder, "missing.txt")
 
-def send_notification(user, message):
-    pass  # Will implement notification system later
+    try:
+        os.remove(missing)
+    except FileNotFoundError:
+        pass                                  # acceptable: the goal is "make sure it is gone"
 
-# Main function can use these functions before they're fully implemented
-def process_transaction(user, amount):
-    calculate_tax(amount)
-    save_to_database({"user": user, "amount": amount})
-    send_notification(user, f"Transaction of {amount} processed")
+    with contextlib.suppress(FileNotFoundError):   # the same, written more clearly
+        os.remove(missing)
+
+    print("both worked quietly")
+
+    try:
+        os.remove(folder)                     # a directory: a different problem that must not be hidden
+    except FileNotFoundError:
+        pass
+    except OSError as error:
+        print("real problem noticed:", type(error).__name__)
+```
+
+```text {filename="Output"}
+both worked quietly
+real problem noticed: IsADirectoryError
+```
+
+{{< part "ops" "When pass becomes a problem" >}}
+
+- **`except: pass` or `except Exception: pass` hides bugs.** The program continues in a wrong state, and you learn about it from a customer. Catch only the **one specific exception** that you expect, and say why in a comment. If you must continue, **log** the error.
+- **Do not leave `pass` in finished code** as a placeholder. Search your project for `pass` and `TODO` before a release, and replace stubs by `raise NotImplementedError`.
+- **Abstract methods** are better expressed with `NotImplementedError` or with the `abc` module (module 7), which refuses to create an object of an incomplete class.
+- **An empty branch can be a code smell.** If the `if` branch is `pass` and all the work is in `else`, reverse the condition and remove the empty branch.
+- **Tests:** a stub with `pass` makes a test pass when it should fail. A stub that raises makes the missing work visible.
+
+| Symptom | Likely cause | First action |
+|---|---|---|
+| A feature silently does nothing | A function body is `pass` | Raise `NotImplementedError` until it is done |
+| Errors never appear in logs | `except Exception: pass` | Catch the specific error, and log it |
+| `IndentationError: expected an indented block` | An empty block | Add `pass`, `...`, or the real code |
+
+{{< part "impact" "What you can do now" >}}
+
+- Use `pass` for placeholders, empty classes and valid do-nothing branches.
+- Choose `NotImplementedError` for unfinished code, and `contextlib.suppress` for one expected error.
+- Recognise and remove silent failures like `except: pass`.
+
+{{< callout type="exercise" title="Exercise: Remove a file quietly" >}}
+Write `remove_quietly(path)` that removes a file, returns `True` if it removed one and `False` if it did not exist. It must **not** hide other errors: removing a directory must still raise an `OSError`. Write it with `try` and a specific `except`.
+{{< /callout >}}
+
+<details>
+<summary>Show a solution</summary>
+
+```python {check=true}
+import os
+import tempfile
+from pathlib import Path
+
+def remove_quietly(path) -> bool:
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        return False
     return True
-```
 
-### 2. Creating Empty Code Blocks
-
-Python requires code blocks for control structures like loops, conditionals, and functions. The `pass` statement can serve as temporary content:
-
-```python
-# Checking for specific conditions, but not taking any action yet
-for user in users:
-    if user.is_active:
-        # Process active users
-        process_user(user)
+with tempfile.TemporaryDirectory() as folder:
+    target = Path(folder, "a.txt")
+    target.write_text("x")
+    assert remove_quietly(target) is True
+    assert remove_quietly(target) is False
+    try:
+        remove_quietly(folder)
+    except OSError:
+        print("a directory is still reported as an error")
     else:
-        # No action needed for inactive users
-        pass
+        raise AssertionError("expected OSError")
 ```
 
-### 3. Abstract Base Classes
+</details>
 
-When creating abstract classes that subclasses will implement:
+{{< quiz id="pass1" q="Why is except Exception with pass a bad habit?" options="It hides real errors, so the program continues in a wrong state|It is a syntax error|It makes the program slower" answer="0" explain="Silencing all errors makes bugs invisible. Catch the specific error you expect, or log it." >}}
 
-```python
-class Animal:
-    def make_sound(self):
-        pass  # Subclasses must implement this method
+**Further reading**
 
-class Dog(Animal):
-    def make_sound(self):
-        return "Woof!"
-
-class Cat(Animal):
-    def make_sound(self):
-        return "Meow!"
-```
-
-### 4. In Exception Handling
-
-When you need to catch an exception but don't need to take any action:
-
-```python
-try:
-    potentially_problematic_function()
-except SomeSpecificException:
-    pass  # We're deliberately ignoring this exception
-```
-
-**Note:**
-While using `pass` to ignore exceptions is possible, it's generally better to include a comment explaining why the exception is being ignored to avoid confusion.
-
-## `pass` vs. Other Statements
-
-### `pass` vs. `...` (Ellipsis)
-
-In Python 3, the ellipsis (`...`) can sometimes be used similarly to `pass`:
-
-```python
-def not_implemented_yet():
-    ...  # Using ellipsis as a placeholder
-```
-
-The ellipsis is often used in type hints and as a placeholder in code, but `pass` is more conventional for creating empty code blocks.
-
-### `pass` vs. Empty String or Comment
-
-A common mistake is trying to use an empty string or comment as a null operation:
-
-```python
-if condition:
-    ""  # This doesn't work as a null operation
-    # This is just a comment, not a null operation
-```
-
-Unlike these examples, `pass` is an actual statement that satisfies Python's requirement for a code block to contain at least one statement.
-
-### `pass` vs. `continue`
-
-Don't confuse `pass` with `continue`:
-
-```python
-# Using pass - the loop continues with the next statement
-for i in range(5):
-    if i == 2:
-        pass  # Does nothing, proceeds to print
-    print(i)
-# Output: 0 1 2 3 4
-
-# Using continue - skips to the next iteration
-for i in range(5):
-    if i == 2:
-        continue  # Skips the print for i=2
-    print(i)
-# Output: 0 1 3 4
-```
-
-## Best Practices
-
-1. **Add Comments**: When using `pass`, add a comment explaining why it's there and what will eventually replace it:
-
-```python
-def complex_algorithm():
-    pass  # TODO: Implement the sorting algorithm from research paper XYZ
-```
-
-2. **Temporary Usage**: Use `pass` as a temporary placeholder during development, not as a permanent solution.
-
-3. **Use with Care in Exception Handlers**: Catching exceptions and doing nothing (`pass`) can hide bugs. Include a comment explaining why an exception is being ignored:
-
-```python
-try:
-    os.remove(filename)
-except FileNotFoundError:
-    pass  # File already doesn't exist, which is fine
-```
-
-4. **Consider Alternatives**: For more complex placeholder needs, consider raising a `NotImplementedError` instead of using `pass`:
-
-```python
-def feature_coming_soon():
-    raise NotImplementedError("This feature will be available in version 2.0")
-```
-
-## Practical Examples
-
-### Example 1: Class Hierarchy Design
-
-```python
-# Designing a class hierarchy for a game
-class GameObject:
-    def update(self):
-        pass
-    
-    def render(self):
-        pass
-    
-    def collide(self, other_object):
-        pass
-
-class Player(GameObject):
-    def update(self):
-        # Update player position based on input
-        print("Updating player position")
-    
-    def render(self):
-        # Render player sprite
-        print("Rendering player")
-    
-    # Note: collide method is not implemented yet
-
-class Enemy(GameObject):
-    def update(self):
-        # Update enemy AI
-        print("Updating enemy AI")
-    
-    def render(self):
-        # Render enemy sprite
-        print("Rendering enemy")
-    
-    def collide(self, other_object):
-        if isinstance(other_object, Player):
-            print("Enemy collided with player")
-```
-
-### Example 2: Function Stubs for API
-
-```python
-# Creating API stubs for a web service
-def login(username, password):
-    """Authenticate a user with the service."""
-    pass  # TODO: Implement authentication logic
-
-def get_user_data(user_id):
-    """Retrieve user data from the database."""
-    pass  # TODO: Implement database query
-
-def update_profile(user_id, data):
-    """Update a user's profile information."""
-    pass  # TODO: Implement update logic
-
-def delete_account(user_id):
-    """Delete a user account."""
-    pass  # TODO: Implement account deletion
-
-# Main API handler
-def handle_request(request_type, data):
-    if request_type == "login":
-        return login(data["username"], data["password"])
-    elif request_type == "get_user":
-        return get_user_data(data["user_id"])
-    elif request_type == "update_profile":
-        return update_profile(data["user_id"], data["profile_data"])
-    elif request_type == "delete_account":
-        return delete_account(data["user_id"])
-    else:
-        raise ValueError(f"Unknown request type: {request_type}")
-```
-
-### Example 3: Selective Processing
-
-```python
-def process_student_data(students):
-    """Process student data, but skip those with incomplete records."""
-    for student in students:
-        # Skip students with missing required data
-        if not student.has_complete_data():
-            pass  # Skip this student
-        else:
-            # Process student data
-            calculate_grades(student)
-            update_records(student)
-            send_report(student)
-```
-
-## Exercises
-
-**Exercise 1:** Create a class hierarchy for different shapes (Circle, Rectangle, Triangle) with a common base class Shape. Use the `pass` statement to create method placeholders for `area()` and `perimeter()` methods that subclasses will implement.
-
-**Exercise 2:** Write a function that processes a list of numbers, but uses the `pass` statement to skip negative numbers. The function should return the sum of positive numbers.
-
-**Exercise 3:** Create a simple state machine that transitions between states based on input. Use `pass` statements as placeholders for actions in each state transition that will be implemented later.
-
-**Hint for Exercise 1:**
-```python
-class Shape:
-    def area(self):
-        pass  # Subclasses will implement this
-    
-    def perimeter(self):
-        pass  # Subclasses will implement this
-
-class Circle(Shape):
-    def __init__(self, radius):
-        self.radius = radius
-    
-    def area(self):
-        import math
-        return math.pi * self.radius ** 2
-    
-    # Implement perimeter method
-```
-
-In the next section, we'll explore exception handling basics in Python, which allows you to gracefully handle errors and unexpected situations in your code.
+- [Python Language Reference: The pass statement](https://docs.python.org/3/reference/simple_stmts.html#the-pass-statement)
+- [Python Library: contextlib.suppress](https://docs.python.org/3/library/contextlib.html#contextlib.suppress)
+- [PEP 8: Programming recommendations](https://peps.python.org/pep-0008/#programming-recommendations)

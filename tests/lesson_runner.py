@@ -5,7 +5,8 @@ Fence attributes (Hugo-style, after the language):
   {output=auto}   run the block, insert/refresh a following ```text {filename="Output"} block
   {check=true}    run the block, fail on error, but show nothing
   {expect=error}  the block must raise; the last traceback line is shown as output
-No attribute -> the block is never run (use for network, GUI, audio and OS-specific code).
+{norun=true}    never run (network, GUI, audio, OS-specific code), but the code must still compile
+No attribute -> the block is left alone.
 
 Usage: python3 tests/lesson_runner.py [--check] PATH...   (--check = verify only, write nothing)
 """
@@ -17,7 +18,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-FENCE = re.compile(r"^```python(?P<attrs>[^\n]*)\n(?P<code>.*?)^```[ \t]*\n", re.S | re.M)
+FENCE = re.compile(r"^```(?P<lang>python|bash)(?P<attrs>[^\n]*)\n(?P<code>.*?)^```[ \t]*\n", re.S | re.M)
 OUT_FENCE = re.compile(r"\A\n*```text \{filename=\"Output\"\}\n.*?^```[ \t]*\n", re.S | re.M)
 
 
@@ -25,12 +26,13 @@ def attrs_of(raw: str) -> dict[str, str]:
     return {k: v.strip('"') for k, v in re.findall(r'(\w+)=("[^"]*"|[^\s}]+)', raw)}
 
 
-def run(code: str, expect_error: bool) -> tuple[bool, str]:
+def run(code: str, expect_error: bool, lang: str = "python") -> tuple[bool, str]:
     with tempfile.TemporaryDirectory() as tmp:
         script = Path(tmp) / "lesson.py"
         script.write_text(code, encoding="utf-8")
+        cmd = [sys.executable, "-I", str(script)] if lang == "python" else ["bash", "--noprofile", "--norc", "-c", code]
         try:
-            p = subprocess.run([sys.executable, "-I", str(script)], cwd=tmp, capture_output=True, text=True, timeout=20, env={"PYTHONHASHSEED": "0", "PYTHONIOENCODING": "utf-8", "PATH": "/usr/bin:/bin"})
+            p = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, timeout=20, env={"PYTHONHASHSEED": "0", "PYTHONIOENCODING": "utf-8", "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "HOME": tmp, "LC_ALL": "C.UTF-8", "TERM": "dumb"})
         except subprocess.TimeoutExpired:
             return False, "TIMEOUT"
     out = p.stdout
@@ -50,9 +52,21 @@ def process(path: Path, check_only: bool) -> list[str]:
         a = attrs_of(m["attrs"])
         pieces.append(text[pos : m.end()])
         pos = m.end()
+        if a.get("norun") == "true":
+            try:
+                if m["lang"] == "bash":
+                    check = subprocess.run(["bash", "-n"], input=m["code"], capture_output=True, text=True, timeout=10)
+                    if check.returncode != 0:
+                        raise SyntaxError(check.stderr.strip().splitlines()[-1] if check.stderr else "bash syntax error")
+                else:
+                    compile(m["code"], "<lesson>", "exec")
+            except SyntaxError as error:
+                line = text[: m.start()].count("\n") + 1 + (error.lineno or 0)
+                problems.append(f"{path}:{line}: syntax error in norun example: {error.msg}")
+            continue
         if not (a.get("output") == "auto" or a.get("check") == "true" or a.get("expect") == "error"):
             continue
-        ok, out = run(m["code"], a.get("expect") == "error")
+        ok, out = run(m["code"], a.get("expect") == "error", m["lang"])
         if not ok:
             line = text[: m.start()].count("\n") + 1
             problems.append(f"{path}:{line}: example failed:\n    " + out.replace("\n", "\n    ")[:600])

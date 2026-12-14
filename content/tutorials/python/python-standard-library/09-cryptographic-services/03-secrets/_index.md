@@ -27,6 +27,13 @@ code = f"{secrets.randbelow(10**6):06d}"
 print(len(code), code.isdigit())
 ```
 
+```text {filename="Output"}
+True
+32
+16
+6 True
+```
+
 - `token_urlsafe(n)` returns text that is safe in URLs, from `n` random bytes.
 - `token_hex(n)` returns `2 * n` hexadecimal characters.
 - `secrets.choice` and `randbelow` are secure versions of `random.choice` and `randint`.
@@ -43,6 +50,10 @@ import secrets
 
 a = secrets.token_hex(8)
 print(secrets.compare_digest(a, a), secrets.compare_digest(a, secrets.token_hex(8)))
+```
+
+```text {filename="Output"}
+True False
 ```
 
 {{< part "impact" "What you can do now" >}}

@@ -1,424 +1,203 @@
 ---
-title: 'Polymorphism'
-linkTitle: 'Polymorphism'
+title: "Polymorphism"
+linkTitle: "Polymorphism"
+description: "Learn how one interface can have many implementations, how duck typing and protocols let code work with any matching object, and how that removes if chains."
 weight: 5
 ---
 
+{{< part "concept" "Why polymorphism" >}}
 
-Polymorphism is a core concept in object-oriented programming that allows objects of different classes to be treated as objects of a common superclass. The term comes from Greek words meaning "many forms," and that's exactly what polymorphism allows: a single interface to entities of different types.
+**Polymorphism** means "many shapes": the same call works with different kinds of objects, and each does the right thing in its own way. `shape.area()` works for a circle and for a square. `send(message)` works for email and for SMS. The calling code does not ask "what type are you?" It just calls the method.
 
-## Understanding Polymorphism
+This matters because it lets you **add a new kind without changing the code that uses it**. Compare two designs for a payment function:
+- **With type checks:** `if kind == "card": ... elif kind == "paypal": ... elif kind == "crypto": ...`. For every new payment method, you edit this function (and every similar function).
+- **With polymorphism:** each payment method is an object with a `charge(amount)` method, and the function calls `method.charge(amount)`. A new method is a new class, and nothing else changes.
 
-In Python, polymorphism allows you to define methods in different classes with the same name, enabling you to call the same method on different objects and get different results. This promotes code reusability and flexibility.
+Python gets polymorphism in two ways:
+- **Inheritance:** children override the method of a parent or abstract base class.
+- **Duck typing:** "if it walks like a duck and quacks like a duck, it is a duck". Python only cares that the object **has the method** that you call, not what class it is. A **`typing.Protocol`** writes this expectation down, so that type checkers can verify it, without any inheritance.
 
-There are several ways polymorphism manifests in Python:
+The same call runs different code depending on the object type.
 
-### 1. Method Overriding
-
-Method overriding occurs when a subclass provides a specific implementation of a method that is already defined in its parent class. When you call the method on an instance of the subclass, the overridden method in the subclass is executed instead of the parent class method.
-
-```python
-class Animal:
-    def speak(self):
-        print("Animal makes a sound")
-
-class Dog(Animal):
-    def speak(self):
-        print("Dog barks")
-
-class Cat(Animal):
-    def speak(self):
-        print("Cat meows")
-
-# Create instances
-animal = Animal()
-dog = Dog()
-cat = Cat()
-
-# Call the speak method on each object
-animal.speak()  # Output: Animal makes a sound
-dog.speak()     # Output: Dog barks
-cat.speak()     # Output: Cat meows
+```mermaid
+flowchart LR
+  L["for pet in pets: pet.speak()"] --> D["Dog.speak()"]
+  L --> C["Cat.speak()"]
 ```
 
-In this example, the `speak()` method is defined in the `Animal` class and overridden in both the `Dog` and `Cat` subclasses. Each class provides its own implementation of the method, demonstrating polymorphism through method overriding.
+{{< part "code" "Same call, different behavior" >}}
 
-### 2. Duck Typing
+```python {output=auto}
+import math
 
-Python's approach to polymorphism is closely tied to the concept of "duck typing," which follows the principle: "If it walks like a duck and quacks like a duck, then it probably is a duck." This means Python doesn't care about the type of an object, only that it implements the methods or attributes being accessed.
-
-```python
-class Dog:
-    def speak(self):
-        print("Woof!")
-
-class Cat:
-    def speak(self):
-        print("Meow!")
-
-class Duck:
-    def speak(self):
-        print("Quack!")
-
-def make_speak(animal):
-    animal.speak()
-
-# Create instances
-dog = Dog()
-cat = Cat()
-duck = Duck()
-
-# Use polymorphism through duck typing
-make_speak(dog)   # Output: Woof!
-make_speak(cat)   # Output: Meow!
-make_speak(duck)  # Output: Quack!
-```
-
-In this example, the `make_speak()` function doesn't care about the type of animal it receives; it only cares that the object has a `speak()` method. This is duck typing in action: as long as the object implements the expected interface, it will work.
-
-**Note:**
-Unlike statically-typed languages like Java or C++, Python doesn't require objects to explicitly inherit from a common superclass to use polymorphism. Duck typing provides a more flexible approach.
-
-### 3. Method Overloading (Simulated)
-
-Method overloading allows a class to have multiple methods with the same name but different parameters. Python doesn't support traditional method overloading where you define multiple methods with the same name in the same class. However, you can simulate it using default arguments or variable parameters.
-
-```python
-class Calculator:
-    def add(self, *args):
-        result = 0
-        for arg in args:
-            result += arg
-        return result
-
-# Create a calculator instance
-calc = Calculator()
-
-# Call add with different numbers of arguments
-print(calc.add(2, 3))        # Output: 5
-print(calc.add(2, 3, 4))     # Output: 9
-print(calc.add(1, 2, 3, 4))  # Output: 10
-```
-
-This example simulates method overloading by using variable arguments (`*args`). The `add()` method can accept any number of arguments, demonstrating polymorphic behavior.
-
-### 4. Abstract Base Classes (ABC)
-
-Python provides the `abc` module for working with abstract base classes, which are classes that cannot be instantiated and are designed to be subclassed. Abstract methods defined in an abstract base class must be implemented by its subclasses, providing a formal way to enforce polymorphism.
-
-```python
-from abc import ABC, abstractmethod
-
-class Shape(ABC):
-    @abstractmethod
-    def area(self):
-        pass
-    
-    @abstractmethod
-    def perimeter(self):
-        pass
-
-class Rectangle(Shape):
-    def __init__(self, width, height):
-        self.width = width
-        self.height = height
-    
-    def area(self):
-        return self.width * self.height
-    
-    def perimeter(self):
-        return 2 * (self.width + self.height)
-
-class Circle(Shape):
-    def __init__(self, radius):
+class Circle:
+    def __init__(self, radius: float) -> None:
         self.radius = radius
-    
-    def area(self):
-        import math
-        return math.pi * (self.radius ** 2)
-    
-    def perimeter(self):
-        import math
-        return 2 * math.pi * self.radius
 
-# Create instances
-rectangle = Rectangle(5, 4)
-circle = Circle(3)
+    def area(self) -> float:
+        return math.pi * self.radius ** 2
 
-# Calculate and display areas
-print(f"Rectangle area: {rectangle.area()}")         # Output: Rectangle area: 20
-print(f"Circle area: {circle.area():.2f}")           # Output: Circle area: 28.27
-print(f"Rectangle perimeter: {rectangle.perimeter()}") # Output: Rectangle perimeter: 18
-print(f"Circle perimeter: {circle.perimeter():.2f}")   # Output: Circle perimeter: 18.85
+class Rectangle:
+    def __init__(self, width: float, height: float) -> None:
+        self.width, self.height = width, height
+
+    def area(self) -> float:
+        return self.width * self.height
+
+def total_area(shapes) -> float:
+    return round(sum(shape.area() for shape in shapes), 2)       # no type checks
+
+print(total_area([Circle(1), Rectangle(2, 3)]))
+
+class Triangle:                                                  # added later: nothing else changes
+    def __init__(self, base: float, height: float) -> None:
+        self.base, self.height = base, height
+
+    def area(self) -> float:
+        return 0.5 * self.base * self.height
+
+print(total_area([Circle(1), Rectangle(2, 3), Triangle(4, 5)]))
+
+print(len([1, 2, 3]), len("abc"), len({"a": 1}))                  # built-in polymorphism: len works on many types
+print(1 + 2, "a" + "b", [1] + [2])                                # and so does +
 ```
 
-In this example, the abstract base class `Shape` defines the interface with abstract methods `area()` and `perimeter()`. The concrete subclasses `Rectangle` and `Circle` must implement these methods, ensuring a consistent interface but allowing for different implementations.
-
-**Important:**
-Attempting to instantiate the abstract base class directly would raise a `TypeError`, as abstract classes cannot be instantiated.
-
-## Practical Example: Building a Multimedia Player
-
-Let's look at a more comprehensive example of polymorphism in a multimedia player application:
-
-```python
-from abc import ABC, abstractmethod
-
-class MediaFile(ABC):
-    def __init__(self, filename):
-        self.filename = filename
-    
-    @abstractmethod
-    def play(self):
-        pass
-    
-    @abstractmethod
-    def display_info(self):
-        pass
-    
-    def get_filename(self):
-        return self.filename
-
-class AudioFile(MediaFile):
-    def __init__(self, filename, artist, title, duration):
-        super().__init__(filename)
-        self.artist = artist
-        self.title = title
-        self.duration = duration
-    
-    def play(self):
-        print(f"Playing audio: {self.title} by {self.artist}")
-        # Code to actually play the audio would go here
-    
-    def display_info(self):
-        print(f"Audio: {self.title}")
-        print(f"Artist: {self.artist}")
-        print(f"Duration: {self.format_duration()}")
-        print(f"File: {self.filename}")
-    
-    def format_duration(self):
-        minutes = self.duration // 60
-        seconds = self.duration % 60
-        return f"{minutes}:{seconds:02d}"
-
-class VideoFile(MediaFile):
-    def __init__(self, filename, title, duration, resolution):
-        super().__init__(filename)
-        self.title = title
-        self.duration = duration
-        self.resolution = resolution
-    
-    def play(self):
-        print(f"Playing video: {self.title} ({self.resolution})")
-        # Code to actually play the video would go here
-    
-    def display_info(self):
-        print(f"Video: {self.title}")
-        print(f"Resolution: {self.resolution}")
-        print(f"Duration: {self.format_duration()}")
-        print(f"File: {self.filename}")
-    
-    def format_duration(self):
-        minutes = self.duration // 60
-        seconds = self.duration % 60
-        return f"{minutes}:{seconds:02d}"
-
-class ImageFile(MediaFile):
-    def __init__(self, filename, title, resolution):
-        super().__init__(filename)
-        self.title = title
-        self.resolution = resolution
-    
-    def play(self):
-        print(f"Displaying image: {self.title}")
-        # Code to display the image would go here
-    
-    def display_info(self):
-        print(f"Image: {self.title}")
-        print(f"Resolution: {self.resolution}")
-        print(f"File: {self.filename}")
-
-class MediaPlayer:
-    def __init__(self):
-        self.media_library = []
-    
-    def add_media(self, media):
-        if isinstance(media, MediaFile):
-            self.media_library.append(media)
-            print(f"Added {media.get_filename()} to library")
-        else:
-            print("Error: Not a valid media file")
-    
-    def play_all(self):
-        print("\nPlaying all media:")
-        for media in self.media_library:
-            media.play()
-    
-    def display_library(self):
-        print("\nMedia Library:")
-        for i, media in enumerate(self.media_library, 1):
-            print(f"\nItem {i}:")
-            media.display_info()
-            print("-" * 20)
-
-# Create media files
-song = AudioFile("song.mp3", "The Beatles", "Hey Jude", 243)
-movie = VideoFile("movie.mp4", "The Matrix", 8280, "1080p")
-photo = ImageFile("photo.jpg", "Vacation", "4K")
-
-# Create media player and add files
-player = MediaPlayer()
-player.add_media(song)
-player.add_media(movie)
-player.add_media(photo)
-
-# Use the media player
-player.display_library()
-player.play_all()
+```text {filename="Output"}
+9.14
+19.14
+3 3 1
+3 ab [1, 2]
 ```
 
-**Output:**
-```
-Added song.mp3 to library
-Added movie.mp4 to library
-Added photo.jpg to library
+A protocol states the expected interface, and a payment example shows how this replaces an `if` chain:
 
-Media Library:
+```python {output=auto}
+from typing import Protocol
 
-Item 1:
-Audio: Hey Jude
-Artist: The Beatles
-Duration: 4:03
-File: song.mp3
---------------------
+class PaymentMethod(Protocol):
+    def charge(self, cents: int) -> str: ...
 
-Item 2:
-Video: The Matrix
-Resolution: 1080p
-Duration: 138:00
-File: movie.mp4
---------------------
+class Card:
+    def charge(self, cents: int) -> str:
+        return f"card charged {cents / 100:.2f}"
 
-Item 3:
-Image: Vacation
-Resolution: 4K
-File: photo.jpg
---------------------
+class Invoice:
+    def __init__(self, company: str) -> None:
+        self.company = company
 
-Playing all media:
-Playing audio: Hey Jude by The Beatles
-Playing video: The Matrix (1080p)
-Displaying image: Vacation
-```
+    def charge(self, cents: int) -> str:
+        return f"invoice of {cents / 100:.2f} sent to {self.company}"
 
-In this example:
-1. The abstract base class `MediaFile` defines a common interface with methods like `play()` and `display_info()`.
-2. Different types of media (audio, video, image) implement these methods in their own way.
-3. The `MediaPlayer` class can work with any type of media as long as it adheres to the `MediaFile` interface.
-4. When we call `play_all()`, we see polymorphism in action as each media type responds differently to the same method call.
+def checkout(method: PaymentMethod, cents: int) -> str:
+    return method.charge(cents)
 
-## Benefits of Polymorphism
+for method in (Card(), Invoice("ACME")):
+    print(checkout(method, 1999))
 
-1. **Code Reusability**: Polymorphism allows you to write methods that can operate on objects of various types, reducing code duplication.
+class Broken:
+    pass
 
-2. **Extensibility**: New classes can be added to the system without modifying existing code, as long as they implement the required interface.
+try:
+    checkout(Broken(), 100)
+except AttributeError as error:
+    print("AttributeError:", error)
 
-3. **Flexibility**: Systems can be designed to work with objects at a more abstract level, focusing on what operations are performed rather than how they are performed.
+class Money:
+    def __init__(self, cents):
+        self.cents = cents
 
-4. **Maintenance**: Changes to one class don't affect other classes, making the code easier to maintain.
+    def __add__(self, other):                                     # make + work for our own type
+        return Money(self.cents + other.cents)
 
-## Common Pitfalls and Best Practices
+    def __repr__(self):
+        return f"Money({self.cents})"
 
-### Pitfall 1: Ignoring the Liskov Substitution Principle
-
-The Liskov Substitution Principle states that objects of a superclass should be replaceable with objects of its subclasses without affecting the correctness of the program.
-
-```python
-# Problematic
-class Bird:
-    def fly(self):
-        print("I can fly")
-
-class Penguin(Bird):
-    def fly(self):
-        raise Exception("Penguins can't fly!")  # Violates LSP
-
-# Better approach
-class Bird:
-    def move(self):
-        print("I can move")
-
-class FlyingBird(Bird):
-    def move(self):
-        print("I can fly")
-
-class SwimmingBird(Bird):
-    def move(self):
-        print("I can swim")
+print(Money(5) + Money(7))
 ```
 
-### Best Practice 1: Use Abstract Base Classes for Complex Hierarchies
-
-For complex class hierarchies, use the `abc` module to create abstract base classes that define the required interface.
-
-```python
-from abc import ABC, abstractmethod
-
-class Shape(ABC):
-    @abstractmethod
-    def draw(self):
-        pass
+```text {filename="Output"}
+card charged 19.99
+invoice of 19.99 sent to ACME
+AttributeError: 'Broken' object has no attribute 'charge'
+Money(12)
 ```
 
-### Best Practice 2: Follow the "Tell, Don't Ask" Principle
+{{< part "ops" "Polymorphism in real systems" >}}
 
-Instead of checking the type of an object and then calling different methods, let polymorphism handle the variations.
+- **Define the interface clearly.** Write down which methods an object must have and what they return (a `Protocol` or an abstract base class). A type checker such as `mypy` then finds the missing method **before** the code runs. Duck typing alone fails only at run time, with an `AttributeError`.
+- **Replace `if type(x) == ...` chains** with methods. A growing `if/elif` over types is a sign that the behaviour belongs inside the classes. New types then do not touch old code (the open/closed principle).
+- **Keep the promises equal.** Every implementation must accept the same arguments and return the same kind of result, and raise the same kinds of errors. If `Card.charge` returns a string and `Invoice.charge` returns `None`, the caller cannot rely on it.
+- **Test the interface, not the classes.** Write one set of tests that you run against every implementation, and add fakes (test doubles) that follow the same protocol. This makes code that talks to databases or payment services easy to test.
+- **Polymorphism is the base of plugins.** Web frameworks, database drivers and storage back ends (local disk, S3) all work like this: one interface, several implementations, chosen by configuration.
+- **Operator overloading** (`__add__`, `__eq__`, `__lt__`) is polymorphism for operators. Use it only when the meaning is obvious, because surprising operators make code hard to read.
+- **Performance.** A method call is a little slower than a direct one, but this almost never matters. Clarity wins.
+- **Security.** When behaviour is chosen by a string from the outside (a plugin name in a request), choose from a **fixed dictionary of allowed classes**. Never build a class or function name from user input.
 
-```python
-# Avoid this
-def process_shape(shape):
-    if isinstance(shape, Circle):
-        shape.draw_circle()
-    elif isinstance(shape, Rectangle):
-        shape.draw_rectangle()
+| Symptom | Likely cause | First action |
+|---|---|---|
+| `AttributeError: 'X' object has no attribute 'charge'` | An object that does not follow the interface | Implement the method, add a protocol and run `mypy` |
+| An `if/elif` chain grows with each new type | Behaviour lives outside the classes | Move it into methods |
+| An implementation behaves differently from the others | The contract is not written down | Add a shared test suite for the interface |
 
-# Prefer this
-def process_shape(shape):
-    shape.draw()  # Polymorphic method call
+{{< part "impact" "What you can do now" >}}
+
+- Write code against an interface, so that new kinds of objects work without changes.
+- Use inheritance, duck typing and protocols to get polymorphism, and replace type-check chains.
+- Test every implementation against one contract.
+
+{{< callout type="exercise" title="Exercise: A pluggable formatter" >}}
+Write two classes, `JsonFormatter` and `CsvFormatter`, each with a method `format(rows)` that takes a list of dictionaries with the same keys and returns a string. JSON: `json.dumps(rows, sort_keys=True)`. CSV: a header line from the sorted keys, then one line per row, values joined with commas (no quoting is needed here). Write `export(rows, formatter)` that only calls `formatter.format(rows)`, and `get_formatter(name)` that chooses from a dictionary of allowed formatters and raises `ValueError` for an unknown name.
+{{< /callout >}}
+
+<details>
+<summary>Show a solution</summary>
+
+```python {check=true}
+import json
+
+class JsonFormatter:
+    def format(self, rows: list[dict]) -> str:
+        return json.dumps(rows, sort_keys=True)
+
+class CsvFormatter:
+    def format(self, rows: list[dict]) -> str:
+        if not rows:
+            return ""
+        keys = sorted(rows[0])
+        lines = [",".join(keys)]
+        for row in rows:
+            lines.append(",".join(str(row[key]) for key in keys))
+        return "\n".join(lines)
+
+FORMATTERS = {"json": JsonFormatter, "csv": CsvFormatter}
+
+def get_formatter(name: str):
+    try:
+        return FORMATTERS[name]()
+    except KeyError:
+        raise ValueError(f"unknown format: {name!r}") from None
+
+def export(rows: list[dict], formatter) -> str:
+    return formatter.format(rows)
+
+rows = [{"name": "pen", "qty": 3}, {"name": "ink", "qty": 1}]
+assert export(rows, get_formatter("csv")) == "name,qty\npen,3\nink,1"
+assert export(rows, get_formatter("json")) == '[{"name": "pen", "qty": 3}, {"name": "ink", "qty": 1}]'
+assert export([], CsvFormatter()) == ""
+try:
+    get_formatter("xml")
+except ValueError:
+    print("unknown formatter rejected")
+else:
+    raise AssertionError("expected ValueError")
 ```
 
-### Best Practice 3: Use Duck Typing for Flexibility
+</details>
 
-Embrace Python's duck typing to create flexible code that works with any object that supports the required operations.
+{{< quiz id="poly1" q="What is duck typing?" options="Code only needs the object to have the methods it calls|Every object must inherit from one class|Objects must have the same name" answer="0" explain="Python checks behaviour, not the class: any object with the right methods works." >}}
 
-```python
-def process_data(data_source):
-    # As long as data_source has a read() method, this will work
-    content = data_source.read()
-    return process_content(content)
+**Further reading**
 
-# Can be used with files, network streams, StringIO objects, etc.
-```
-
-## Exercises
-
-**Exercise 1:** Create a base class `Vehicle` with a method `move()`. Then create subclasses for `Car`, `Boat`, and `Airplane`, each overriding the `move()` method to describe how that vehicle moves. Then create a function that takes a vehicle and makes it move.
-
-**Exercise 2:** Implement a simple polymorphic system for different types of employees (regular employees, managers, and executives) with a common method `calculate_salary()` that works differently for each employee type.
-
-**Exercise 3:** Create an abstract base class `PaymentMethod` with an abstract method `process_payment(amount)`. Then implement concrete classes `CreditCard`, `PayPal`, and `BankTransfer` that each implement the payment processing differently. Finally, create a `ShoppingCart` class that can process a payment using any payment method.
-
-**Hint for Exercise 1:**
-```python
-class Vehicle:
-    def move(self):
-        pass
-
-class Car(Vehicle):
-    def move(self):
-        return "The car drives on the road"
-
-# Complete the other classes and create a function that demonstrates polymorphism
-```
-
-In the next sections of Object-Oriented Programming, we'll dive deeper into encapsulation and explore advanced concepts like magic methods, properties, and class decorators.
+- [Python Glossary: duck-typing](https://docs.python.org/3/glossary.html#term-duck-typing)
+- [Python Library: typing.Protocol](https://docs.python.org/3/library/typing.html#typing.Protocol)
+- [PEP 544: Protocols, structural subtyping](https://peps.python.org/pep-0544/)

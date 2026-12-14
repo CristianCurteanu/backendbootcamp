@@ -31,6 +31,12 @@ binary = plistlib.dumps(data, fmt=plistlib.FMT_BINARY)
 print(plistlib.loads(binary)["Tags"])
 ```
 
+```text {filename="Output"}
+<dict>
+3
+['a', 'b']
+```
+
 - `dumps` and `loads` work on bytes. `dump` and `load` work on binary files.
 - Supported types: `dict`, `list`, `str`, `int`, `float`, `bool`, `bytes`, `datetime`.
 - `loads` detects XML or binary format by itself.
@@ -46,6 +52,10 @@ print(plistlib.loads(binary)["Tags"])
 import plistlib
 
 plistlib.dumps({"empty": None})
+```
+
+```text {filename="Output"}
+TypeError: unsupported type: <class 'NoneType'>
 ```
 
 {{< part "impact" "What you can do now" >}}

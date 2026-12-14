@@ -1,531 +1,169 @@
 ---
-title: 'Tuples'
-linkTitle: 'Tuples'
+title: "Tuples"
+linkTitle: "Tuples"
+description: "Learn how tuples store fixed groups of values, how unpacking and named tuples make code clearer, and when a tuple is a better choice than a list."
 weight: 2
 ---
 
-A tuple is an ordered, immutable collection of elements in Python. Tuples are similar to lists but with one critical difference: once a tuple is created, you cannot modify its elements. This immutability makes tuples useful for representing fixed collections of items.
+{{< part "concept" "Why tuples" >}}
 
-## Creating Tuples
+A **tuple** is an ordered group of values that **cannot be changed** after it is created. It looks like a list with round brackets: `(10, 20)`. The ban on change is the feature:
 
-There are several ways to create tuples in Python:
+- A tuple is a good fit for a **record with a fixed shape**: a point `(x, y)`, a date `(2025, 3, 14)`, a database row.
+- A tuple is **hashable** (if all its items are), so it can be a **dictionary key** or a **set** member. A list cannot.
+- A function that **returns several values** really returns one tuple, and the caller **unpacks** it.
+- Readers know that a tuple will not change, so it is safer to pass around.
 
-```python
-# Creating a tuple using parentheses
-coordinates = (10, 20)
+Use a **list** for a collection of similar things that grows and shrinks. Use a **tuple** for a fixed group of different things. When the positions are hard to remember, use a **named tuple** and refer to the fields by name: `point.x`.
 
-# Creating a tuple without parentheses (tuple packing)
-person = "John", 30, "New York"
+Be careful with two details: a one-item tuple needs a comma, `(5,)`, because `(5)` is just the number 5. And only the tuple itself is fixed: if it holds a list, that list can still change.
 
-# Creating a tuple with a single element (note the trailing comma)
-single_item_tuple = (42,)  # Without the comma, this would be an integer
+{{< part "code" "Create, unpack and name" >}}
 
-# Creating an empty tuple
-empty_tuple = ()
+```python {output=auto}
+point = (3, 4)
+single = (5,)
+print(point[0], point[-1], len(point), type((5)).__name__, type(single).__name__)
 
-# Using the tuple() constructor
-converted_tuple = tuple([1, 2, 3])  # Convert a list to a tuple
-```
+x, y = point                     # unpacking
+print(x, y)
+first, *middle, last = (1, 2, 3, 4, 5)
+print(first, middle, last)
+x, y = y, x                      # swap without a temporary variable
+print(x, y)
 
-**Important:**
-When creating a tuple with a single element, you must include a trailing comma, or Python will interpret it as a regular value inside parentheses.
-
-```python
-# This is NOT a tuple - it's just an integer in parentheses
-not_a_tuple = (42)
-print(type(not_a_tuple))  # <class 'int'>
-
-# This IS a tuple
-single_item_tuple = (42,)
-print(type(single_item_tuple))  # <class 'tuple'>
-```
-
-## Accessing Tuple Elements
-
-You can access tuple elements using indexing, just like with lists:
-
-```python
-coordinates = (10, 20, 30, 40)
-
-# Accessing elements
-first_element = coordinates[0]  # 10
-last_element = coordinates[-1]  # 40
-
-# Slicing
-first_two = coordinates[0:2]  # (10, 20)
-```
-
-## Tuple Immutability
-
-Once a tuple is created, you cannot modify its elements:
-
-```python
-coordinates = (10, 20, 30)
-
-# This will raise a TypeError
 try:
-    coordinates[0] = 100
-except TypeError as e:
-    print(f"Error: {e}")  # Error: 'tuple' object does not support item assignment
+    point[0] = 99
+except TypeError as error:
+    print("TypeError:", error)
+
+def min_max(values):
+    return min(values), max(values)          # returns one tuple
+
+low, high = min_max([5, 2, 9])
+print(low, high)
+
+visited = {(0, 0), (0, 1)}                   # tuples as set members
+distances = {("A", "B"): 12, ("B", "C"): 7}  # and as dictionary keys
+print((0, 1) in visited, distances[("A", "B")])
 ```
 
-However, if a tuple contains mutable objects like lists, the objects themselves can be modified:
-
-```python
-student = ("Alice", [85, 90, 78])
-
-# Can't modify the student's name
-# student[0] = "Bob"  # This would raise TypeError
-
-# Can modify the list of scores
-student[1].append(92)
-print(student)  # ('Alice', [85, 90, 78, 92])
+```text {filename="Output"}
+3 4 2 int tuple
+3 4
+1 [2, 3, 4] 5
+4 3
+TypeError: 'tuple' object does not support item assignment
+2 9
+True 12
 ```
 
-## Tuple Operations
+Named tuples give each position a name:
 
-### 1. Concatenation
+```python {output=auto}
+from typing import NamedTuple
 
-You can concatenate tuples using the `+` operator:
+class Point(NamedTuple):
+    x: float
+    y: float
 
-```python
-tuple1 = (1, 2, 3)
-tuple2 = (4, 5, 6)
-combined = tuple1 + tuple2
-print(combined)  # (1, 2, 3, 4, 5, 6)
+class Order(NamedTuple):
+    id: int
+    customer: str
+    total: float = 0.0           # a default value
+
+p = Point(3, 4)
+print(p, p.x, p[1], p._asdict())
+order = Order(7, "ann")
+print(order, order._replace(total=19.5))       # "changing" makes a new tuple
+print(p == (3, 4), isinstance(p, tuple))
+
+box = ([1, 2], "fixed")
+box[0].append(3)                 # the tuple is fixed, but the list inside is not
+print(box)
 ```
 
-### 2. Repetition
-
-You can repeat a tuple using the `*` operator:
-
-```python
-repeated = (1, 2) * 3
-print(repeated)  # (1, 2, 1, 2, 1, 2)
+```text {filename="Output"}
+Point(x=3, y=4) 3 4 {'x': 3, 'y': 4}
+Order(id=7, customer='ann', total=0.0) Order(id=7, customer='ann', total=19.5)
+True True
+([1, 2, 3], 'fixed')
 ```
 
-### 3. Membership Testing
+- A named tuple **is** a tuple, so it works anywhere a tuple works, and it is as small and fast as one.
+- `_replace` returns a new tuple. The original is not changed.
 
-You can check if an element exists in a tuple using the `in` operator:
+{{< part "ops" "Using tuples well" >}}
 
-```python
-numbers = (1, 2, 3, 4, 5)
-print(3 in numbers)  # True
-print(6 in numbers)  # False
-```
+- **Immutability is shallow.** If a tuple holds a list or a dict, those can change, and then the tuple is no longer hashable. Do not use such a tuple as a key.
+- **Use named tuples (or dataclasses) for records with more than two or three fields.** `row[3]` is cryptic, `row.status` is clear. If you also need methods or validation, a `dataclass` is the next step.
+- **Return tuples from small helper functions only.** A function that returns five values should return a named tuple or an object.
+- **Database rows and CSV data** often arrive as tuples. Convert them to named tuples or dictionaries as early as possible, so that the rest of the code reads clearly.
+- **Fixed means safe to share.** A tuple can be used as a default argument without the shared-mutable-default bug, which makes it a good default for a "list of options".
+- **Memory and speed.** Tuples use a little less memory than lists and are slightly faster to create. This is a bonus, not a reason to choose them. Choose by meaning.
 
-### 4. Finding Length
+| Symptom | Likely cause | First action |
+|---|---|---|
+| `TypeError: 'tuple' object does not support item assignment` | Trying to change a tuple | Build a new tuple, or use a list |
+| `unhashable type: 'list'` for a key | A tuple that contains a list | Convert the inner list to a tuple |
+| `x = (5)` is not a tuple | No trailing comma | Write `(5,)` |
+| `ValueError: too many values to unpack` | The number of names does not match | Check the length, or use `*rest` |
 
-You can find the length of a tuple using the `len()` function:
+{{< part "impact" "What you can do now" >}}
 
-```python
-coordinates = (10, 20, 30, 40)
-print(len(coordinates))  # 4
-```
+- Create tuples, unpack them, and return several values from a function.
+- Use tuples as dictionary keys and set members, and know when that fails.
+- Choose a named tuple for a clear record, and a list for a changing collection.
 
-## Tuple Methods
+{{< callout type="exercise" title="Exercise: Bounding box of points" >}}
+Define a `Point` named tuple with `x` and `y`. Write `bounding_box(points)` that returns a named tuple `Box` with the fields `left`, `bottom`, `right` and `top`, which are the smallest and largest `x` and `y` of all the points. Raise `ValueError` for an empty list. Also write `unique_points(points)` that removes duplicate points, which only works because tuples are hashable.
+{{< /callout >}}
 
-Tuples have only two built-in methods:
+<details>
+<summary>Show a solution</summary>
 
-### 1. `count()`
+```python {check=true}
+from typing import NamedTuple
 
-Returns the number of occurrences of a value:
+class Point(NamedTuple):
+    x: float
+    y: float
 
-```python
-numbers = (1, 2, 3, 2, 4, 2, 5)
-count_of_2 = numbers.count(2)
-print(count_of_2)  # 3
-```
+class Box(NamedTuple):
+    left: float
+    bottom: float
+    right: float
+    top: float
 
-### 2. `index()`
+def bounding_box(points: list[Point]) -> Box:
+    if not points:
+        raise ValueError("at least one point is required")
+    xs = [p.x for p in points]
+    ys = [p.y for p in points]
+    return Box(min(xs), min(ys), max(xs), max(ys))
 
-Returns the first index where a value appears:
+def unique_points(points: list[Point]) -> set[Point]:
+    return set(points)
 
-```python
-fruits = ("apple", "banana", "cherry", "banana", "date")
-banana_index = fruits.index("banana")
-print(banana_index)  # 1 (first occurrence)
-
-# You can specify a start index to search from
-second_banana = fruits.index("banana", 2)
-print(second_banana)  # 3 (second occurrence)
-
-# If the element is not found, ValueError is raised
+points = [Point(1, 5), Point(4, 2), Point(-2, 3), Point(4, 2)]
+box = bounding_box(points)
+assert box == Box(-2, 2, 4, 5)
+assert box.right - box.left == 6
+assert len(unique_points(points)) == 3
 try:
-    fruits.index("grape")
-except ValueError as e:
-    print(f"Error: {e}")  # Error: tuple.index(x): x not in tuple
+    bounding_box([])
+except ValueError:
+    print("empty input rejected")
+else:
+    raise AssertionError("expected ValueError")
 ```
 
-## Tuple Unpacking
+</details>
 
-Tuple unpacking is a powerful feature that allows you to assign tuple elements to individual variables:
+{{< quiz id="tup1" q="Why can a tuple of numbers be a dictionary key but a list cannot?" options="A tuple cannot change, so it is hashable|Tuples are faster|Lists are too long" answer="0" explain="Dictionary keys must be hashable. A list can change, so it is not hashable." >}}
 
-```python
-# Basic unpacking
-coordinates = (10, 20)
-x, y = coordinates
-print(f"x = {x}, y = {y}")  # x = 10, y = 20
+**Further reading**
 
-# Unpacking with more elements
-person = ("John", 30, "New York", "Engineer")
-name, age, city, occupation = person
-print(f"{name} is a {age}-year-old {occupation} living in {city}")
-
-# Using _ for values you don't need
-name, age, _, occupation = person  # Ignoring the city
-print(f"{name} is a {age}-year-old {occupation}")
-```
-
-You can use the `*` operator to capture multiple elements in a list:
-
-```python
-numbers = (1, 2, 3, 4, 5)
-
-# Assign first and last elements to variables, middle elements to a list
-first, *middle, last = numbers
-print(f"First: {first}")    # First: 1
-print(f"Middle: {middle}")  # Middle: [2, 3, 4]
-print(f"Last: {last}")      # Last: 5
-
-# Assign first elements to variables, remaining to a list
-first, second, *rest = numbers
-print(f"First: {first}")    # First: 1
-print(f"Second: {second}")  # Second: 2
-print(f"Rest: {rest}")      # Rest: [3, 4, 5]
-```
-
-## When to Use Tuples
-
-Tuples are ideal for:
-
-1. **Representing fixed collections** that shouldn't change:
-   ```python
-   days_of_week = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-   ```
-
-2. **Returning multiple values** from a function:
-   ```python
-   def get_dimensions():
-       return (1920, 1080)  # width, height
-   
-   width, height = get_dimensions()
-   ```
-
-3. **Using as dictionary keys**:
-   ```python
-   # Tuples can be used as dictionary keys because they're immutable
-   locations = {
-       (40.7128, -74.0060): "New York",
-       (34.0522, -118.2437): "Los Angeles",
-       (41.8781, -87.6298): "Chicago"
-   }
-   
-   # Looking up a location
-   print(locations[(40.7128, -74.0060)])  # New York
-   ```
-
-4. **Data integrity**:
-   ```python
-   # When you want to ensure the data doesn't change
-   def process_settings(settings):
-       # settings is a tuple, so it can't be modified
-       print(f"Processing settings: {settings}")
-   
-   process_settings((800, 600, "high", True))
-   ```
-
-## Converting Between Tuples and Lists
-
-You can convert between tuples and lists using the `tuple()` and `list()` functions:
-
-```python
-# List to tuple
-my_list = [1, 2, 3, 4]
-my_tuple = tuple(my_list)
-print(my_tuple)  # (1, 2, 3, 4)
-
-# Tuple to list
-my_tuple = (5, 6, 7, 8)
-my_list = list(my_tuple)
-print(my_list)  # [5, 6, 7, 8]
-```
-
-## Named Tuples
-
-The `collections` module provides a `namedtuple` factory function to create tuple subclasses with named fields:
-
-```python
-from collections import namedtuple
-
-# Define a named tuple class
-Point = namedtuple('Point', ['x', 'y'])
-
-# Create instances
-p1 = Point(10, 20)
-p2 = Point(30, 40)
-
-# Access by name
-print(f"p1.x = {p1.x}, p1.y = {p1.y}")  # p1.x = 10, p1.y = 20
-
-# Access by index
-print(f"p2[0] = {p2[0]}, p2[1] = {p2[1]}")  # p2[0] = 30, p2[1] = 40
-
-# Convert to dictionary
-p1_dict = p1._asdict()
-print(p1_dict)  # {'x': 10, 'y': 20}
-```
-
-Named tuples offer a convenient way to define simple classes with field names, making code more readable.
-
-## Practical Examples
-
-### Example 1: Representing RGB Colors
-
-```python
-def rgb_to_hex(rgb_tuple):
-    """Convert RGB values to hex color code."""
-    r, g, b = rgb_tuple
-    
-    # Validate RGB values (0-255)
-    for value in (r, g, b):
-        if not (0 <= value <= 255):
-            raise ValueError("RGB values must be between 0 and 255")
-    
-    # Convert to hex
-    return f"#{r:02x}{g:02x}{b:02x}"
-
-# Define some common colors as tuples
-red = (255, 0, 0)
-green = (0, 255, 0)
-blue = (0, 0, 255)
-white = (255, 255, 255)
-black = (0, 0, 0)
-
-# Convert to hex
-print(f"Red: {rgb_to_hex(red)}")      # Red: #ff0000
-print(f"Green: {rgb_to_hex(green)}")  # Green: #00ff00
-print(f"Blue: {rgb_to_hex(blue)}")    # Blue: #0000ff
-```
-
-### Example 2: Returning Multiple Values from Functions
-
-```python
-def calculate_statistics(numbers):
-    """Calculate basic statistics for a list of numbers."""
-    if not numbers:
-        return (0, 0, 0, 0)  # Empty list
-    
-    count = len(numbers)
-    total = sum(numbers)
-    minimum = min(numbers)
-    maximum = max(numbers)
-    
-    # Return multiple values as a tuple
-    return (count, total / count, minimum, maximum)
-
-# Test the function
-data = [4, 7, 2, 9, 3, 5, 8]
-count, average, minimum, maximum = calculate_statistics(data)
-
-print(f"Count: {count}")     # Count: 7
-print(f"Average: {average}") # Average: 5.428571428571429
-print(f"Minimum: {minimum}") # Minimum: 2
-print(f"Maximum: {maximum}") # Maximum: 9
-```
-
-### Example 3: Immutable Database Records
-
-```python
-def get_employees():
-    """Return employee data as tuples."""
-    employees = [
-        (1001, "John Smith", "Sales", 55000),
-        (1002, "Mary Johnson", "Engineering", 78000),
-        (1003, "James Brown", "Marketing", 62000),
-        (1004, "Patricia Davis", "HR", 51000),
-        (1005, "Robert Wilson", "Engineering", 85000),
-    ]
-    return employees
-
-def find_employee_by_id(employees, employee_id):
-    """Find an employee by their ID."""
-    for employee in employees:
-        if employee[0] == employee_id:
-            return employee
-    return None
-
-def get_department_stats(employees, department):
-    """Calculate average salary and count for a department."""
-    count = 0
-    total_salary = 0
-    
-    for employee in employees:
-        if employee[2] == department:
-            count += 1
-            total_salary += employee[3]
-    
-    if count == 0:
-        return (0, 0)
-    
-    return (count, total_salary / count)
-
-# Get employee data
-employees = get_employees()
-
-# Find an employee
-employee = find_employee_by_id(employees, 1003)
-if employee:
-    employee_id, name, department, salary = employee
-    print(f"Employee: {name}, Department: {department}, Salary: ${salary}")
-
-# Get department statistics
-engineering_stats = get_department_stats(employees, "Engineering")
-print(f"Engineering department: {engineering_stats[0]} employees, Average salary: ${engineering_stats[1]:.2f}")
-```
-
-**Note:**
-While this example demonstrates using tuples for records, in a real application, you might prefer named tuples or classes for better readability and maintainability.
-
-### Example 4: Coordinate System with Named Tuples
-
-```python
-from collections import namedtuple
-import math
-
-# Define Point named tuple
-Point = namedtuple('Point', ['x', 'y'])
-
-def distance(p1, p2):
-    """Calculate Euclidean distance between two points."""
-    return math.sqrt((p2.x - p1.x) ** 2 + (p2.y - p1.y) ** 2)
-
-def midpoint(p1, p2):
-    """Calculate the midpoint between two points."""
-    mid_x = (p1.x + p2.x) / 2
-    mid_y = (p1.y + p2.y) / 2
-    return Point(mid_x, mid_y)
-
-# Create some points
-origin = Point(0, 0)
-p1 = Point(3, 4)
-p2 = Point(6, 8)
-
-# Calculate distances
-print(f"Distance from origin to p1: {distance(origin, p1)}")  # 5.0
-print(f"Distance from p1 to p2: {distance(p1, p2)}")          # 5.0
-
-# Calculate midpoint
-mid = midpoint(p1, p2)
-print(f"Midpoint of p1 and p2: ({mid.x}, {mid.y})")          # (4.5, 6.0)
-```
-
-## Tuples vs. Lists
-
-Understanding when to use tuples versus lists is important:
-
-| Feature           | Tuple                      | List                       |
-|-------------------|----------------------------|----------------------------|
-| Mutability        | Immutable                  | Mutable                    |
-| Syntax            | Parentheses: `(1, 2, 3)`   | Square brackets: `[1, 2, 3]` |
-| Use case          | Fixed collections of items | Collections that may change |
-| Performance       | Slightly faster access     | Slightly slower due to mutability |
-| Memory usage      | Slightly more efficient    | Slightly less efficient    |
-| Dictionary keys   | Can be used as dict keys   | Cannot be used as dict keys |
-| Built-in methods  | Limited (2 methods)        | Extensive (many methods)   |
-
-```python
-# When to use a tuple:
-coordinates = (40.7128, -74.0060)  # Fixed data point
-days = ("Monday", "Tuesday", "Wednesday")  # Fixed collection
-
-# When to use a list:
-scores = [85, 90, 78]  # Might need to add more scores later
-tasks = ["Buy groceries", "Do laundry"]  # Might add or remove tasks
-```
-
-## Common Pitfalls and Tips
-
-### 1. Single-Item Tuple
-
-Remember to include a trailing comma when creating a tuple with one element:
-
-```python
-# Wrong
-single_item = (42)  # This is an integer, not a tuple
-
-# Correct
-single_item = (42,)  # This is a tuple with one element
-```
-
-### 2. Tuple Modification
-
-You cannot modify a tuple after creation, but you can create a new tuple based on an existing one:
-
-```python
-coordinates = (10, 20, 30)
-
-# Can't do this:
-# coordinates[0] = 100
-
-# But can do this:
-coordinates = (100,) + coordinates[1:]
-print(coordinates)  # (100, 20, 30)
-```
-
-### 3. Performance Considerations
-
-For very large collections that don't need to be modified, tuples can be more memory-efficient than lists:
-
-```python
-import sys
-
-# Compare memory usage
-list_ex = [0, 1, 2, 3, 4, 5]
-tuple_ex = (0, 1, 2, 3, 4, 5)
-
-print(f"List size: {sys.getsizeof(list_ex)} bytes")
-print(f"Tuple size: {sys.getsizeof(tuple_ex)} bytes")
-```
-
-### 4. Tuple Hashability
-
-Because tuples are immutable, they can be used as dictionary keys or set elements (as long as they don't contain mutable objects):
-
-```python
-# This works
-point_data = {
-    (0, 0): "Origin",
-    (1, 0): "X-axis unit point",
-    (0, 1): "Y-axis unit point"
-}
-
-# This won't work - list is mutable
-try:
-    bad_keys = {[0, 0]: "Origin"}
-except TypeError as e:
-    print(f"Error: {e}")  # Error: unhashable type: 'list'
-
-# This won't work - tuple contains a mutable object (list)
-try:
-    bad_tuple_key = {(0, [1, 2]): "Contains a list"}
-except TypeError as e:
-    print(f"Error: {e}")  # Error: unhashable type: 'list'
-```
-
-## Exercises
-
-**Exercise 1:** Create a function that takes two points represented as tuples `(x, y)` and returns the distance between them using the Pythagorean theorem.
-
-**Exercise 2:** Create a function that converts a date represented as a tuple `(year, month, day)` to a formatted string. For example, `(2023, 5, 15)` should return "May 15, 2023".
-
-**Exercise 3:** Create a program that manages a small phone book using tuples. Each contact should be stored as a tuple containing name, phone number, and email. Implement functions to add a contact, search for a contact by name, and display all contacts.
-
-**Exercise 4:** Create a function that takes a list of tuples representing `(student_name, score)` and returns the name of the student with the highest score.
-
-**Hint for Exercise 1:** The Pythagorean theorem states that in a right triangle, the square of the length of the hypotenuse equals the sum of the squares of the other two sides. For two points `(x1, y1)` and `(x2, y2)`, the distance is:
-```
-distance = sqrt((x2 - x1)² + (y2 - y1)²)
-```
-
-In the next section, we'll explore dictionaries, another powerful data structure in Python.
+- [Python Tutorial: Tuples and sequences](https://docs.python.org/3/tutorial/datastructures.html#tuples-and-sequences)
+- [Python Library: collections.namedtuple](https://docs.python.org/3/library/collections.html#collections.namedtuple)
+- [Python Library: typing.NamedTuple](https://docs.python.org/3/library/typing.html#typing.NamedTuple)

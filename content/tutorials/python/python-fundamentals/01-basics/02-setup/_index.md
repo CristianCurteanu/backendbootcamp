@@ -1,246 +1,111 @@
 ---
-title: 'Setup Development Environment'
-linkTitle: Setup Development Environment
+title: "Setup"
+linkTitle: "Setup"
+description: "Install Python, pick an editor, run your first script from the terminal, and check that you are using the Python you think you are using."
 weight: 2
 ---
 
+{{< part "concept" "Why a good setup matters" >}}
 
-## Installing Python
+Most beginner problems are not about code. They are about the **environment**: which Python is installed, which one a command starts, and where files are. Spending ten minutes to set this up properly saves hours later, and it is the same skill you need on a server or in a container.
 
-Before you can start programming in Python, you need to set up your development environment. This process involves installing Python and optionally an Integrated Development Environment (IDE) or code editor to make your programming experience more efficient.
+You need three things:
+- **An interpreter.** Python 3, from python.org, your system's package manager, or a tool such as `pyenv`. On Windows and macOS the installer from python.org is the simplest.
+- **A terminal.** You run programs by typing a command.
+- **An editor.** Any text editor works. Editors such as VS Code or PyCharm add help like colours, error hints and a debugger.
 
-### Installing Python on Windows
+The key idea is that **your computer can have several Pythons**. The command `python3` finds one of them by searching the folders in the `PATH` variable, in order. If you install a package with one Python and run your code with another, it fails with "module not found". Checking which Python you run is the first step in debugging that.
 
-1. **Download the installer**:
-   - Visit the official Python website at [python.org](https://www.python.org/downloads/)
-   - Click on the "Download Python" button for the latest version
-   - Select the Windows installer (.exe) file
+{{< part "code" "Check your Python from Python" >}}
 
-2. **Run the installer**:
-   - Open the downloaded file
-   - Check the box that says "Add Python to PATH" - this is very important as it allows you to run Python from the command prompt
-   - Click "Install Now" for a standard installation
+The commands you type in a terminal are shown first (they are not run here). After that, Python reports about itself.
 
-   ![Python Installation](https://placeholder-image-python-install.png)
-
-3. **Verify the installation**:
-   - Open Command Prompt (search for "cmd" in the Start menu)
-   - Type `python --version` and press Enter
-   - You should see the Python version number displayed
-
-```
-C:\Users\username> python --version
-Python 3.11.4
+```bash {norun=true}
+python3 --version               # which version
+which python3                   # which program runs (use "where python" on Windows)
+python3 -c "print('it works')"  # run one line
+python3 hello.py                # run a script file
+python3                         # an interactive session; leave with exit() or Ctrl-D
 ```
 
-### Installing Python on macOS
+This script asks Python where it is, and then runs a second script in a fresh process, just like a terminal would:
 
-1. **Using the official installer**:
-   - Visit [python.org](https://www.python.org/downloads/)
-   - Download the macOS installer (.pkg file)
-   - Open the downloaded file and follow the installation wizard
+```python {output=auto}
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 
-2. **Using Homebrew** (recommended for developers):
-   - If you don't have Homebrew installed, open Terminal and run:
-     ```
-     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-     ```
-   - Install Python using Homebrew:
-     ```
-     brew install python
-     ```
+print("interpreter found:", Path(sys.executable).name.startswith("python"))
+print("version tuple has 5 parts:", len(sys.version_info) == 5)
+print("search path is a list of folders:", isinstance(sys.path, list) and len(sys.path) > 0)
 
-3. **Verify the installation**:
-   - Open Terminal
-   - Type `python3 --version` and press Enter
-   - You should see the Python version displayed
-
-### Installing Python on Linux
-
-Most Linux distributions come with Python pre-installed. To verify and ensure you have the latest version:
-
-1. **Check the current version**:
-   - Open Terminal
-   - Type `python3 --version`
-
-2. **Installing on Ubuntu/Debian**:
-   ```
-   sudo apt update
-   sudo apt install python3 python3-pip
-   ```
-
-3. **Installing on Fedora**:
-   ```
-   sudo dnf install python3 python3-pip
-   ```
-
-4. **Installing on Arch Linux**:
-   ```
-   sudo pacman -S python python-pip
-   ```
-
-## Choosing a Code Editor or IDE
-
-While you can write Python code in any text editor, using a specialized code editor or Integrated Development Environment (IDE) can significantly improve your productivity.
-
-### Popular Options for Beginners
-
-1. **Visual Studio Code (VS Code)**:
-   - Free, lightweight, and highly customizable
-   - Works on Windows, macOS, and Linux
-   - Install the Python extension for features like syntax highlighting, code completion, and debugging
-   - Download from [code.visualstudio.com](https://code.visualstudio.com/)
-
-2. **PyCharm**:
-   - Powerful IDE specifically designed for Python
-   - Available in free Community Edition and paid Professional Edition
-   - Includes advanced features like intelligent code completion, on-the-fly error checking, and integrated debugging
-   - Download from [jetbrains.com/pycharm](https://www.jetbrains.com/pycharm/)
-
-3. **Thonny**:
-   - Python IDE designed for beginners
-   - Comes with Python built-in, so no need for separate installation
-   - Simple interface with helpful features for learning
-   - Download from [thonny.org](https://thonny.org/)
-
-4. **IDLE**:
-   - Comes bundled with Python installation
-   - Basic features but sufficient for beginners
-   - No additional installation required
-
-**Important:**
-Choose an environment that matches your comfort level. If you're just starting, Thonny or IDLE might be less overwhelming, while VS Code or PyCharm offer more features as you advance.
-
-## Running Your First Python Program
-
-Now that you have Python and a code editor installed, let's write and run your first Python program.
-
-### Method 1: Using the Python Interactive Shell
-
-The Python interactive shell (also called the REPL - Read, Evaluate, Print, Loop) lets you execute Python commands line by line.
-
-1. **Open the interactive shell**:
-   - Open Command Prompt (Windows) or Terminal (macOS/Linux)
-   - Type `python` (Windows) or `python3` (macOS/Linux) and press Enter
-   - You should see the Python prompt (`>>>`)
-
-2. **Write a simple command**:
-   ```python
-   >>> print("Hello, Python!")
-   ```
-
-3. **Press Enter** to see the output:
-   ```
-   Hello, Python!
-   ```
-
-4. **Exit the shell**:
-   - Type `exit()` or press Ctrl+Z (Windows) or Ctrl+D (macOS/Linux) followed by Enter
-
-### Method 2: Creating and Running a Python File
-
-1. **Create a new file**:
-   - Open your chosen code editor
-   - Create a new file named `hello.py`
-   - Type the following code:
-
-```python
-# My first Python program
-print("Hello, Python!")
-print("Welcome to the world of programming!")
-
-# A simple calculation
-sum = 5 + 3
-print("The sum of 5 and 3 is:", sum)
-
-# Getting user input
-name = input("What is your name? ")
-print("Nice to meet you,", name)
+with tempfile.TemporaryDirectory() as folder:
+    script = Path(folder, "hello.py")
+    script.write_text('print("Hello from a script")\n')
+    result = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+    print("exit code:", result.returncode)
+    print("output:", result.stdout.strip())
 ```
 
-2. **Save the file** to a location you can easily access, like your Desktop or Documents folder
-
-3. **Run the program**:
-
-   **Using Command Line**:
-   - Open Command Prompt or Terminal
-   - Navigate to the directory where you saved the file using the `cd` command
-   - Run the program with:
-     ```
-     python hello.py    # On Windows
-     python3 hello.py   # On macOS/Linux
-     ```
-
-   **Using VS Code**:
-   - With the file open, click the "Run" button (triangle icon) in the top-right corner, or
-   - Right-click in the editor and select "Run Python File in Terminal"
-
-   **Using PyCharm**:
-   - Right-click in the editor and select "Run 'hello'" or
-   - Use the green "Run" button in the toolbar
-
-   **Using IDLE**:
-   - With the file open, press F5 or select "Run > Run Module" from the menu
-
-4. **View the output**:
-   The program will execute and you'll see the output in the terminal or console window.
-   You'll also be prompted to enter your name, and then see a personalized greeting.
-
-**Expected Output**:
-```
-Hello, Python!
-Welcome to the world of programming!
-The sum of 5 and 3 is: 8
-What is your name? [You type your name here]
-Nice to meet you, [Your name]
+```text {filename="Output"}
+interpreter found: True
+version tuple has 5 parts: True
+search path is a list of folders: True
+exit code: 0
+output: Hello from a script
 ```
 
-**Note:**
-The `input()` function pauses the program and waits for the user to type something and press Enter. This allows for interactive programs that can respond to user input.
+- `sys.executable` is the full path of the running interpreter. When in doubt, print it.
+- A script that ends normally has the **exit code** `0`. A non-zero code means failure. Tools such as CI systems read this number.
 
-## Understanding the Python Environment
+{{< part "ops" "Environment problems you will meet" >}}
 
-### Python Interpreter
+- **Several Pythons on one machine.** Operating systems often include a Python for their own tools. Do not change it. Use a separate Python or a virtual environment for your projects (lesson 5 of module 5 shows this).
+- **`PATH` order.** If `python3 --version` shows an old version, another Python is earlier on `PATH`. `which python3` shows the winner.
+- **Permissions.** Do not use `sudo pip install`. It changes system files and can break the operating system's tools. Use a virtual environment.
+- **Line endings and encodings.** Python source files are UTF-8 by default. Save your files as UTF-8, and your text will work on every system.
+- **Interactive mode versus scripts.** The interactive prompt (`>>>`) prints the value of each expression. A script prints only what you `print`. Code that works in one can look different in the other.
 
-Python is an interpreted language, which means the Python interpreter reads and executes your code line by line. This is different from compiled languages where the entire program is translated to machine code before execution.
+| Symptom | Likely cause | First action |
+|---|---|---|
+| `command not found` after install | The install folder is not on `PATH` | Reopen the terminal, or add Python to `PATH` |
+| `No module named ...` for a package you installed | Installed for a different Python | Run `python3 -m pip install ...` with the same interpreter |
+| `python` shows Python 2 on an old system | The `python` name points to an old version | Use `python3` |
 
-### Python Packages and pip
+{{< part "impact" "What you can do now" >}}
 
-Python's functionality can be extended with packages (also called libraries or modules). The Python Package Index (PyPI) hosts thousands of third-party packages for various purposes.
+- Install Python and run code from a terminal and from a file.
+- Check which interpreter and version are in use, and why that matters.
+- Avoid the common setup problems: wrong Python, wrong `PATH` and system-wide installs.
 
-To install packages, you use pip, Python's package installer:
+{{< callout type="exercise" title="Exercise: Check a script's exit code" >}}
+Write a function `run(code)` that runs the Python source text `code` in a new interpreter process (use `subprocess.run` with `sys.executable` and `-c`), and returns a tuple `(exit_code, stdout_text)`. Show that `print(1+1)` gives `(0, "2\n")`, and that `raise SystemExit(3)` gives exit code `3`.
+{{< /callout >}}
 
-```
-pip install package_name    # On Windows
-pip3 install package_name   # On macOS/Linux
-```
+<details>
+<summary>Show a solution</summary>
 
-We'll explore packages in more detail in later lessons.
+```python {check=true}
+import subprocess
+import sys
 
-### Virtual Environments
+def run(code: str) -> tuple[int, str]:
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    return result.returncode, result.stdout
 
-As you advance in Python, you'll learn about virtual environments, which allow you to create isolated Python environments for different projects. This is important for managing dependencies, but for now, the global Python installation is sufficient for learning the basics.
-
-## Troubleshooting Common Installation Issues
-
-### "Python is not recognized as an internal or external command"
-
-This typically means Python wasn't added to your system's PATH. You can fix this by:
-1. Reinstalling Python and checking "Add Python to PATH"
-2. Manually adding Python to PATH (search online for instructions specific to your OS version)
-
-### "pip is not recognized as an internal or external command"
-
-Similar to the above, pip might not be in your PATH. Try using:
-```
-python -m pip install package_name
-```
-
-### Multiple Python Versions
-
-If you have multiple Python versions installed, you may need to specify which version to use:
-```
-python3.9 script.py    # Run with Python 3.9
+assert run("print(1+1)") == (0, "2\n")
+assert run("raise SystemExit(3)")[0] == 3
+assert run("1/0")[0] == 1              # an uncaught error gives exit code 1
+print(run("print('ok')"))
 ```
 
-In the next lesson, we'll explore Python syntax fundamentals and start writing more sophisticated programs.
+</details>
+
+{{< quiz id="py2" q="You installed a package, but Python says it cannot find it. What is the most likely cause?" options="You installed it for a different Python than the one that runs your code|The package is too new|Python is out of memory" answer="0" explain="Each Python has its own packages. Install with python3 -m pip so that both use the same interpreter." >}}
+
+**Further reading**
+
+- [Python Setup and Usage](https://docs.python.org/3/using/index.html)
+- [Download Python](https://www.python.org/downloads/)
+- [Python venv module](https://docs.python.org/3/library/venv.html)

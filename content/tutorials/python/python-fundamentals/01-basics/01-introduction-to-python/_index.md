@@ -1,114 +1,123 @@
 ---
-title: 'Introduction to Python'
-linkTitle: Introduction Python
+title: "Introduction to Python"
+linkTitle: "Introduction to Python"
+description: "Learn what Python is, how the interpreter runs your code, why backend teams choose it, and what you will build in this tutorial from first script to real tools."
 weight: 1
 ---
 
+{{< part "concept" "Why Python for backend work" >}}
 
-## What is Python and its History
+**Python** is a general-purpose programming language that is designed to be read like plain instructions. A backend engineer builds the part of an application that users never see: the code that stores data, answers API requests, runs jobs and talks to other systems. Python is used for this work in companies of every size, because it is quick to write, has a very large library ecosystem, and is easy for a team to read and review.
 
-Python is a high-level, interpreted programming language created by Guido van Rossum. It was first released in 1991, but its development began in the late 1980s. Van Rossum named the language after the British comedy group Monty Python, reflecting his intention to make programming fun and accessible.
+Three ideas explain how Python works:
+- **It is interpreted.** You do not build a separate program first. The **interpreter** (the `python` program) reads your source file and runs it. It first translates the code into **bytecode**, a compact list of instructions, and then a virtual machine executes that bytecode.
+- **It is dynamically typed.** A value knows its own type, and a name can later point to a value of another type. You do not write type declarations.
+- **It comes with "batteries included".** The standard library has modules for files, dates, JSON, networking, testing and much more, so you can do real work with no extra downloads.
 
-Python was designed with a philosophy emphasizing code readability and a syntax that allows programmers to express concepts in fewer lines of code than would be possible in languages like C++ or Java. This philosophy is summarized in "The Zen of Python," a collection of guiding principles that influence the design of Python code.
+The trade-off is speed: Python is slower than languages such as Go or Rust for heavy computation. In practice most backend programs wait for databases and networks, and Python is fast enough. When it is not, you can move one small hot spot to faster code.
 
-The language has evolved significantly since its inception:
-- Python 1.0 was released in January 1994
-- Python 2.0 was released in October 2000, introducing features like list comprehensions and garbage collection
-- Python 3.0 was released in December 2008, representing a major revision that broke backward compatibility to address design flaws
-- As of 2023, Python 3.x is the current series with regular updates and improvements
+In this tutorial each lesson has four parts: **why** the idea exists, **how** to write it, **what happens when it runs** in a real program, and **what it lets you do**. Every example was run before it was published.
 
-Python is maintained by the Python Software Foundation, a non-profit organization dedicated to promoting, protecting, and advancing the Python programming language.
+Python compiles source code to bytecode, and the virtual machine runs the bytecode.
 
-## Features and Advantages of Python
-
-Python offers numerous features that make it an excellent choice for beginners and professional developers alike:
-
-**1. Easy to Learn and Read**
-Python's syntax is designed to be intuitive and similar to the English language. Its code is highly readable, making it easier for beginners to understand and for teams to collaborate.
-
-**2. Interpreted Language**
-Python code is executed line by line, which means you don't need to compile your code before running it. This makes the development process faster and debugging easier.
-
-**3. Dynamically Typed**
-You don't need to declare variable types when writing Python code. The interpreter automatically identifies the data type based on the value assigned.
-
-```python
-# Example of dynamic typing
-x = 10        # x is now an integer
-x = "Hello"   # x is now a string
-x = [1, 2, 3] # x is now a list
+```mermaid
+flowchart LR
+  A["hello.py (source)"] --> B["Compiler"] --> C["Bytecode (__pycache__)"] --> D["Python virtual machine"] --> E["Output"]
 ```
 
-**4. Cross-Platform Compatibility**
-Python runs on multiple platforms including Windows, macOS, Linux, and even on mobile devices and web browsers (through various implementations).
+{{< part "code" "Run your first code, and look inside" >}}
 
-**5. Extensive Standard Library**
-Python comes with a rich standard library that includes modules for various functionalities like file I/O, system calls, internet protocols, and more, reducing the need for external code.
+Everything below is real, runnable code. Python evaluates each line from top to bottom.
 
-**6. Support for Multiple Programming Paradigms**
-Python supports procedural, object-oriented, and functional programming approaches, providing flexibility in how you structure your code.
+```python {output=auto}
+import sys
 
-**7. Large and Active Community**
-A vibrant community contributes to Python's ecosystem by developing libraries, providing support, and sharing knowledge through forums, documentation, and tutorials.
+print("Hello, backend!")
+print("Python major version:", sys.version_info.major)
+print("2 + 3 * 4 =", 2 + 3 * 4)
 
-**8. Scalability**
-Python can be used for small scripts as well as large, complex applications, making it suitable for various project sizes.
-
-## Python Applications and Use Cases
-
-Python's versatility makes it suitable for a wide range of applications:
-
-**1. Web Development**
-Python frameworks like Django and Flask enable developers to build robust web applications. Companies like Instagram, Pinterest, and Mozilla use Python for their web applications.
-
-**2. Data Science and Analysis**
-Python has become the language of choice for data scientists. Libraries like NumPy, Pandas, and Matplotlib provide powerful tools for data manipulation and visualization.
-
-```python
-# Simple data analysis example
-import pandas as pd
-import matplotlib.pyplot as plt
-
-# Create a sample dataframe
-data = {'Year': [2010, 2011, 2012, 2013, 2014],
-        'Sales': [65000, 67000, 72000, 78000, 85000]}
-df = pd.DataFrame(data)
-
-# Plot the data
-plt.figure(figsize=(10,6))
-plt.plot(df['Year'], df['Sales'], marker='o')
-plt.title('Annual Sales')
-plt.xlabel('Year')
-plt.ylabel('Sales ($)')
-plt.grid(True)
-plt.show()
+name = "Ada"
+print(f"Welcome, {name}.")
 ```
 
-**3. Machine Learning and Artificial Intelligence**
-Libraries like TensorFlow, PyTorch, and scikit-learn have made Python the dominant language in AI and ML development.
+```text {filename="Output"}
+Hello, backend!
+Python major version: 3
+2 + 3 * 4 = 14
+Welcome, Ada.
+```
 
-**4. Scientific Computing**
-Python is widely used in scientific research for simulation, data processing, and visualization. Libraries like SciPy enhance its capabilities in this domain.
+- `print()` shows a value. The text `"Hello, backend!"` is a **string**.
+- `sys.version_info` tells you which Python runs your code. This matters when you deploy: the version on a server must support what your code uses.
+- The expression `2 + 3 * 4` follows the usual maths rules, so the answer is 14.
+- `f"Welcome, {name}."` is an **f-string**: the name inside the braces is replaced by its value.
 
-**5. Automation and Scripting**
-Python excels at automating repetitive tasks, making it popular for writing scripts to handle system administration, file operations, and other routine processes.
+The standard library has a tool, `dis`, that shows the bytecode that the interpreter creates:
 
-**6. Game Development**
-While not as common as C++ for game development, Python is used with libraries like Pygame for creating 2D games and prototyping.
+```python {output=auto}
+import dis
 
-**7. Desktop GUI Applications**
-Libraries like Tkinter, PyQt, and wxPython enable the development of cross-platform desktop applications with graphical user interfaces.
+def add(a, b):
+    return a + b
 
-**8. Internet of Things (IoT)**
-Python can run on small devices like Raspberry Pi, making it suitable for IoT projects and physical computing.
+dis.dis(add)
+```
 
-**9. Finance and Trading**
-Financial institutions use Python for quantitative analysis, algorithmic trading, and risk management due to its data processing capabilities.
+```text {filename="Output"}
+  3           0 RESUME                   0
 
-**Important:**
-Python's adoption continues to grow across industries, and understanding Python is increasingly becoming a fundamental skill for professionals in technology, data analysis, science, and many other fields.
+  4           2 LOAD_FAST                0 (a)
+              4 LOAD_FAST                1 (b)
+              6 BINARY_OP                0 (+)
+             10 RETURN_VALUE
+```
 
-**Note:**
-While Python is excellent for many applications, it may not be the best choice for all scenarios. Applications requiring extreme performance optimization or low-level system access might benefit from languages like C or C++. However, Python often allows for integration with these languages when necessary.
+You do not need to read this. The point is that your function became a list of small instructions: load `a`, load `b`, add, return. The exact instructions and numbers differ between Python versions.
 
-In the upcoming sections, we'll dive deeper into Python's development environment, syntax fundamentals, and begin building our programming skills step by step.
+{{< part "ops" "What happens when Python runs" >}}
+
+- **The version matters.** Python 3 is the only supported line. Use a currently supported release, and write down the version of your project, for example in a `.python-version` file or in your container image.
+- **Scripts and modules.** A file that ends in `.py` can be run (`python3 hello.py`) or imported by other files. Later lessons show how to do both.
+- **Errors stop the program** at the line where they happen, and Python prints a **traceback** that names the file and the line. Read tracebacks from the bottom: the last line is the error, the lines above show how the program got there.
+- **Speed.** Python code is typically slower than compiled languages. Measure before you optimise, and remember that waiting for the network or a database is usually the real cost.
+- **Packages come from the outside world.** Packages that you install from the internet run with your permissions. Later in this tutorial you will learn to install them in an isolated environment, and to check what you install.
+
+| Symptom | Likely cause | First action |
+|---|---|---|
+| `python: command not found` | The command is `python3` on this system, or Python is not installed | Try `python3 --version` |
+| `SyntaxError` before anything runs | A typo, or code for a newer Python version | Read the line number in the message |
+| Works on your laptop, fails on the server | A different Python version | Compare `python3 --version` on both |
+
+{{< part "impact" "What you can do now" >}}
+
+- Explain what the interpreter does, and why Python is a common choice for backend work.
+- Run a short Python program, and check which version runs it.
+- Read the plan of this tutorial: four-part lessons, tested examples, and three projects at the end.
+
+{{< callout type="exercise" title="Exercise: Report your environment" >}}
+Write a program that prints one line in this form: `Python 3.12 on linux`, using the real major and minor version numbers and the real operating system name. Use `sys.version_info` and `sys.platform`. Then print `True` if the major version is at least 3.
+{{< /callout >}}
+
+<details>
+<summary>Show a solution</summary>
+
+```python {check=true}
+import sys
+
+line = f"Python {sys.version_info.major}.{sys.version_info.minor} on {sys.platform}"
+print(line)
+assert line.startswith("Python 3.")
+assert sys.platform in line
+print(sys.version_info.major >= 3)
+assert sys.version_info.major >= 3
+```
+
+</details>
+
+{{< quiz id="py1" q="What does the Python interpreter do with your source file?" options="It translates it to bytecode and runs that bytecode|It needs a separate build step to make an executable|It only checks the syntax" answer="0" explain="The interpreter compiles source to bytecode in memory, and a virtual machine runs the bytecode." >}}
+
+**Further reading**
+
+- [The Python Tutorial](https://docs.python.org/3/tutorial/)
+- [Python Language Reference: Execution model](https://docs.python.org/3/reference/executionmodel.html)
+- [The Zen of Python (PEP 20)](https://peps.python.org/pep-0020/)

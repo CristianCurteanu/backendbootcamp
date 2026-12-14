@@ -1,535 +1,196 @@
 ---
-title: 'Next steps for Learning Python'
-linkTitle: 'Next steps for Learning Python'
+title: "Next Steps"
+linkTitle: "Next Steps"
+description: "Plan what to learn after Python Fundamentals: testing, project structure, the standard library and backend topics, with a tested project template."
 weight: 4
 ---
 
-Congratulations on learning the basics of Python! Now that you understand the core concepts of Python programming, you're ready to deepen your knowledge and expand your skills. This section will guide you through the next steps in your Python learning journey.
+{{< part "concept" "Why the next steps matter" >}}
 
-## Solidify Your Core Knowledge
+You can now write Python programs: you know the syntax, data structures, functions, files, classes and errors, and you have built a command-line tool, an analysis script and a scraper. That is the foundation. A **backend engineer** needs more than code that works once. The gap between a script and a production system is made of habits:
 
-Before diving into more advanced topics, make sure you have a solid grasp of the fundamentals:
+- **Tests.** Code that you cannot test, you cannot change with confidence.
+- **Structure.** A project with a clear layout, a dependency list and a way to install and run it.
+- **Operations.** How the code behaves when it runs for months: logging, configuration, errors, performance and security.
+- **Systems knowledge.** How computers, operating systems and networks work, because backend code runs on them and fails because of them.
 
-### 1. Practice Regularly
+A good plan is to **build, then deepen**. Pick a small project that matters to you, and each time you hit something you do not understand, go and study it. This is faster than reading everything first.
 
-Consistent practice is key to mastering programming. Here are some ways to practice:
+Where to go on this site:
+- **Python Standard Library** tutorial: the tools of the language, module by module, with exercises.
+- **Computer Science Fundamentals**: algorithms, data structures, memory and how programs run.
+- **Operating Systems**: processes, memory, files and Linux in practice.
+- **Network and Web Protocols**: DNS, TCP, HTTP, TLS and how data travels.
 
-- **Coding Challenges**: Websites like LeetCode, HackerRank, and CodeWars offer programming challenges of varying difficulty.
-- **Mini Projects**: Build small applications that solve real problems you encounter.
-- **Modify Existing Code**: Take code examples from this tutorial and modify them to add new features.
+More tutorials are planned. The **Tutorials** page shows the full learning map with what is available now.
 
-```python
-# Example: Extend the contact manager from earlier to include:
-# - Editing existing contacts
-# - Deleting contacts
-# - Sorting contacts by name, email, etc.
+{{< part "code" "A project template with a test" >}}
+
+This creates a small, well-structured project in a temporary folder and runs its tests, as a real project would. It is the structure to copy for your next project.
+
+```python {output=auto}
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+FILES = {
+    "README.md": "# shopcalc\n\nSmall price calculator.\n",
+    "pyproject.toml": '[project]\nname = "shopcalc"\nversion = "0.1.0"\nrequires-python = ">=3.10"\n',
+    ".gitignore": ".venv/\n__pycache__/\n",
+    "src/shopcalc/__init__.py": "",
+    "src/shopcalc/pricing.py": (
+        "def total(prices, tax_rate=0.2):\n"
+        "    if tax_rate < 0:\n"
+        "        raise ValueError('tax_rate must not be negative')\n"
+        "    return round(sum(prices) * (1 + tax_rate), 2)\n"
+    ),
+    "tests/test_pricing.py": (
+        "import unittest\n"
+        "from shopcalc.pricing import total\n\n"
+        "class TotalTest(unittest.TestCase):\n"
+        "    def test_adds_tax(self):\n"
+        "        self.assertEqual(total([10, 5]), 18.0)\n\n"
+        "    def test_empty_basket(self):\n"
+        "        self.assertEqual(total([]), 0)\n\n"
+        "    def test_negative_tax_is_rejected(self):\n"
+        "        with self.assertRaises(ValueError):\n"
+        "            total([1], tax_rate=-0.1)\n"
+    ),
+}
+
+with tempfile.TemporaryDirectory() as folder:
+    root = Path(folder)
+    for name, text in FILES.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    layout = sorted(str(path.relative_to(root)) for path in root.rglob("*") if path.is_file())
+    print("\n".join(layout))
+
+    result = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
+                            cwd=folder, capture_output=True, text=True, env={"PYTHONPATH": "src", "PATH": ""})
+    lines = (result.stdout + result.stderr).strip().splitlines()
+    print([line for line in lines if line.startswith("test_")])
+    print(lines[-1], "| exit code", result.returncode)
 ```
 
-### 2. Read and Analyze Code
-
-Reading other people's code helps you learn new techniques and best practices:
-
-- Study open-source Python projects on GitHub
-- Analyze the standard library code
-- Review solutions to coding challenges after solving them yourself
-
-### 3. Refine Your Debugging Skills
-
-Debugging is an essential skill for any programmer:
-
-- Learn to use Python's built-in debugger (`pdb`)
-- Practice reading and understanding error messages
-- Add strategic `print()` statements to track program flow
-- Use logging instead of print statements for more complex projects
-
-```python
-# Basic debugging with print statements
-def calculate_average(numbers):
-    print(f"Input: {numbers}")
-    total = sum(numbers)
-    print(f"Sum: {total}")
-    average = total / len(numbers)
-    print(f"Average: {average}")
-    return average
-
-# Using Python's logging module (better for production code)
-import logging
-logging.basicConfig(level=logging.DEBUG)
-
-def calculate_average(numbers):
-    logging.debug(f"Input: {numbers}")
-    total = sum(numbers)
-    logging.debug(f"Sum: {total}")
-    average = total / len(numbers)
-    logging.debug(f"Average: {average}")
-    return average
+```text {filename="Output"}
+.gitignore
+README.md
+pyproject.toml
+src/shopcalc/__init__.py
+src/shopcalc/pricing.py
+tests/test_pricing.py
+['test_adds_tax (test_pricing.TotalTest.test_adds_tax) ... ok', 'test_empty_basket (test_pricing.TotalTest.test_empty_basket) ... ok', 'test_negative_tax_is_rejected (test_pricing.TotalTest.test_negative_tax_is_rejected) ... ok']
+OK | exit code 0
 ```
 
-## Intermediate Python Topics
+The layout has everything a project needs: a **README** (what it is and how to run it), **pyproject.toml** (name, version and dependencies), a **source package**, **tests** that run with one command, and a **.gitignore**. Add version control (`git init`), a virtual environment, a linter and a formatter (`ruff`), and a type checker (`mypy`), and you have the base of a professional project.
 
-Once you're comfortable with the basics, explore these intermediate topics:
+A learning path of this kind has an order: some topics need others first. This function finds out which topics are ready to start:
 
-### 1. Advanced Data Structures
+```python {output=auto}
+PLAN = {
+    "testing": [],
+    "git": [],
+    "http-basics": ["files"],
+    "web-framework": ["http-basics", "testing", "classes"],
+    "databases": ["files", "classes"],
+    "deployment": ["git", "web-framework"],
+}
 
-Deepen your understanding of built-in data structures and learn when to use each:
+def ready(plan, done):
+    return sorted(topic for topic, needs in plan.items() if topic not in done and all(need in done for need in needs))
 
-- **Collections Module**: Learn about namedtuples, defaultdict, Counter, deque, etc.
-- **Specialized Data Structures**: Explore sets, frozen sets, and their operations
-- **Advanced Dictionary Techniques**: Dictionary comprehensions, merging dictionaries, etc.
-
-```python
-# Using defaultdict to count word occurrences
-from collections import defaultdict
-
-def count_words(text):
-    words = text.lower().split()
-    word_count = defaultdict(int)  # Default value is 0 for any new key
-    
-    for word in words:
-        clean_word = word.strip(".,!?\"'()[]{}:;")
-        if clean_word:
-            word_count[clean_word] += 1
-    
-    return word_count
-
-# Using Counter (even simpler)
-from collections import Counter
-
-def count_words(text):
-    words = [word.strip(".,!?\"'()[]{}:;") for word in text.lower().split()]
-    words = [word for word in words if word]  # Remove empty strings
-    return Counter(words)
+done = {"files", "classes", "functions"}                       # what Python Fundamentals taught you
+print(ready(PLAN, done))
+done |= {"testing", "http-basics"}
+print(ready(PLAN, done))
 ```
 
-### 2. Functions and Functional Programming
-
-Expand your understanding of functions:
-
-- **Lambda Functions**: Create anonymous, inline functions
-- **Higher-Order Functions**: Functions that take other functions as arguments
-- **Map, Filter, and Reduce**: Process iterables using functional programming patterns
-- **Decorators**: Modify or enhance the behavior of functions
-- **Generators and Iterators**: Create memory-efficient sequences
-
-```python
-# Lambda function example
-double = lambda x: x * 2
-print(double(5))  # 10
-
-# Map example - apply a function to each item in an iterable
-numbers = [1, 2, 3, 4, 5]
-squared = list(map(lambda x: x**2, numbers))
-print(squared)  # [1, 4, 9, 16, 25]
-
-# Filter example - filter items based on a condition
-even_numbers = list(filter(lambda x: x % 2 == 0, numbers))
-print(even_numbers)  # [2, 4]
-
-# Simple decorator example
-def log_function_call(func):
-    def wrapper(*args, **kwargs):
-        print(f"Calling {func.__name__} with {args} and {kwargs}")
-        result = func(*args, **kwargs)
-        print(f"{func.__name__} returned {result}")
-        return result
-    return wrapper
-
-@log_function_call
-def add(a, b):
-    return a + b
-
-add(3, 5)  # Outputs log messages and returns 8
+```text {filename="Output"}
+['databases', 'git', 'http-basics', 'testing']
+['databases', 'git', 'web-framework']
 ```
 
-### 3. Object-Oriented Programming (OOP)
+{{< part "ops" "Habits that make you a professional" >}}
 
-Master the principles of OOP in Python:
+- **Write tests as you go.** Start with a few cases for the code that matters most: the normal case, the borders and the errors. Run them before every commit. `unittest` is built in, and `pytest` is a popular, shorter alternative.
+- **Use version control (Git) for everything,** even for small projects. Make small commits with clear messages. It is your undo button and your history of decisions.
+- **Automate checks.** A linter (`ruff`), a formatter, a type checker and the tests can run on every commit and in continuous integration. People then review ideas, not formatting.
+- **Handle configuration and secrets properly.** Use environment variables or a settings file for what changes between machines, and a secrets manager for passwords. Never commit secrets. If you do, change the secret at once, because it is in the history.
+- **Log, do not print.** Use the `logging` module with levels, so that you can see what a program did when it runs unattended.
+- **Read other people's code.** Open the source of the standard library and of popular packages. It is the best way to learn style and design.
+- **Know your Python version and your dependencies.** Pin versions, update them regularly, and check for known vulnerabilities (`pip-audit`).
+- **Measure before you optimise.** Use `timeit` and `cProfile` to find the real slow part. Most speed problems are an algorithm or a database query, not the language.
+- **Build a portfolio of small, finished projects,** each with a README that says what it does, how to run it, and how to test it.
+- **Keep learning in layers.** Fundamentals first, then the standard library, then one web framework, then databases, then deployment. Add systems knowledge (operating systems, networks) alongside.
 
-- **Classes and Objects**: Create your own data types with attributes and methods
-- **Inheritance**: Create specialized classes from base classes
-- **Encapsulation**: Control access to class attributes and methods
-- **Polymorphism**: Use the same interface for different underlying forms
-- **Magic Methods**: Customize class behavior with special methods like `__init__`, `__str__`, etc.
+| Symptom | Likely cause | First action |
+|---|---|---|
+| Fear of changing old code | No tests | Add tests around it first |
+| "It works on my machine" | Unrecorded dependencies or versions | Pin dependencies, use a virtual environment and a clean install test |
+| Learning feels scattered | No project to apply it to | Choose one small project and build it end to end |
+| A secret was committed | Credentials in the code | Rotate it immediately, then remove it from the code |
 
-```python
-# Example of a class hierarchy with inheritance
-class Animal:
-    def __init__(self, name, species):
-        self.name = name
-        self.species = species
-    
-    def make_sound(self):
-        pass
-    
-    def __str__(self):
-        return f"{self.name} the {self.species}"
+{{< part "impact" "What you can do now" >}}
 
-class Dog(Animal):
-    def __init__(self, name, breed):
-        super().__init__(name, "Dog")
-        self.breed = breed
-    
-    def make_sound(self):
-        return "Woof!"
+- Set up a project with a clear layout, a test and a dependency file.
+- Plan what to learn next, in the right order, with a project to drive it.
+- Apply the habits of professional engineers: tests, version control, logging, configuration and measurement.
 
-class Cat(Animal):
-    def __init__(self, name, color):
-        super().__init__(name, "Cat")
-        self.color = color
-    
-    def make_sound(self):
-        return "Meow!"
+{{< callout type="exercise" title="Exercise: Plan a learning path" >}}
+Write `learning_order(plan)` that takes a dictionary that maps each topic to the list of topics that must be learned first, and returns **one valid order** in which to learn all topics (every topic after its prerequisites). When several topics are ready, choose them in alphabetical order, so that the result is the same every time. Raise `ValueError` if the plan has a cycle (topics that need each other), or if a prerequisite is not a topic of the plan.
+{{< /callout >}}
 
-# Creating and using objects
-dog = Dog("Rex", "German Shepherd")
-cat = Cat("Whiskers", "Tabby")
+<details>
+<summary>Show a solution</summary>
 
-print(dog)  # Rex the Dog
-print(cat)  # Whiskers the Cat
-print(dog.make_sound())  # Woof!
-print(cat.make_sound())  # Meow!
+```python {check=true}
+def learning_order(plan: dict[str, list[str]]) -> list[str]:
+    for topic, needs in plan.items():
+        for need in needs:
+            if need not in plan:
+                raise ValueError(f"{topic!r} needs unknown topic {need!r}")
+    order: list[str] = []
+    remaining = {topic: set(needs) for topic, needs in plan.items()}
+    while remaining:
+        ready = sorted(topic for topic, needs in remaining.items() if not needs)
+        if not ready:
+            raise ValueError("the plan has a cycle: " + ", ".join(sorted(remaining)))
+        topic = ready[0]
+        order.append(topic)
+        del remaining[topic]
+        for needs in remaining.values():
+            needs.discard(topic)
+    return order
+
+plan = {
+    "deployment": ["git", "web-framework"],
+    "web-framework": ["http-basics", "testing"],
+    "http-basics": [],
+    "testing": [],
+    "git": [],
+}
+assert learning_order(plan) == ["git", "http-basics", "testing", "web-framework", "deployment"]
+assert learning_order({}) == []
+for bad in ({"a": ["b"], "b": ["a"]}, {"a": ["missing"]}):
+    try:
+        learning_order(bad)
+    except ValueError:
+        continue
+    raise AssertionError(f"{bad!r} must be rejected")
+print(learning_order(plan))
 ```
 
-### 4. File Operations and Data Handling
+</details>
 
-Build on your basic file I/O knowledge:
+{{< quiz id="next1" q="Which habit lets you change code with confidence?" options="Writing tests and running them often|Avoiding all changes|Adding comments only" answer="0" explain="Tests tell you at once when a change breaks something, so you can improve code safely." >}}
 
-- **Binary Files**: Read and write binary data
-- **CSV Processing**: Advanced CSV operations with the csv module
-- **JSON and XML**: Work with common data interchange formats
-- **Database Access**: Connect to and query databases with Python
-- **Data Serialization**: Use pickle and other serialization methods
+**Further reading**
 
-```python
-# Example: Reading a CSV file with headers and specific data types
-import csv
-
-def read_csv_with_types(filename):
-    data = []
-    with open(filename, 'r', newline='') as file:
-        reader = csv.DictReader(file)
-        for row in reader:
-            # Convert types as needed
-            processed_row = {
-                'name': row['name'],
-                'age': int(row['age']),
-                'height': float(row['height']),
-                'is_student': row['is_student'].lower() == 'true'
-            }
-            data.append(processed_row)
-    return data
-
-# Example: Working with JSON data
-import json
-
-def update_config(config_file, updates):
-    # Read existing config
-    with open(config_file, 'r') as file:
-        config = json.load(file)
-    
-    # Update with new values
-    config.update(updates)
-    
-    # Write back to file
-    with open(config_file, 'w') as file:
-        json.dump(config, file, indent=4)
-```
-
-## Specialized Python Areas
-
-Depending on your interests, you might want to explore these specialized areas:
-
-### 1. Web Development
-
-Python is widely used for web development:
-
-- **Web Frameworks**: 
-  - Django: A high-level, full-stack framework
-  - Flask: A lightweight, flexible microframework
-  - FastAPI: Modern, fast framework for building APIs
-
-- **Web Scraping**:
-  - Beautiful Soup: Parse HTML and XML documents
-  - Scrapy: Extract data from websites
-  - Selenium: Automate browser interactions
-
-```python
-# Simple Flask application
-from flask import Flask, render_template
-
-app = Flask(__name__)
-
-@app.route('/')
-def home():
-    return render_template('index.html', title='Home Page')
-
-@app.route('/about')
-def about():
-    return render_template('about.html', title='About Us')
-
-if __name__ == '__main__':
-    app.run(debug=True)
-```
-
-### 2. Data Science and Analysis
-
-Python is the leading language for data science:
-
-- **NumPy**: Work with large, multi-dimensional arrays and matrices
-- **Pandas**: Analyze and manipulate structured data
-- **Matplotlib and Seaborn**: Create visualizations
-- **Jupyter Notebooks**: Interactive computing environment
-- **SciPy**: Scientific computing tools
-
-```python
-# Basic data analysis with pandas
-import pandas as pd
-import matplotlib.pyplot as plt
-
-# Load data
-data = pd.read_csv('sales_data.csv')
-
-# Explore data
-print(data.head())  # First 5 rows
-print(data.describe())  # Statistical summary
-
-# Group by analysis
-monthly_sales = data.groupby('month')['sales'].sum()
-
-# Visualization
-monthly_sales.plot(kind='bar')
-plt.title('Monthly Sales')
-plt.xlabel('Month')
-plt.ylabel('Total Sales')
-plt.show()
-```
-
-### 3. Machine Learning
-
-Build on data science knowledge to create predictive models:
-
-- **Scikit-learn**: Machine learning algorithms
-- **TensorFlow and PyTorch**: Deep learning frameworks
-- **Keras**: High-level neural networks API
-- **NLTK and spaCy**: Natural language processing
-
-```python
-# Simple machine learning example with scikit-learn
-from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score
-
-# Load dataset (X = features, y = target)
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
-
-# Create and train model
-model = RandomForestClassifier()
-model.fit(X_train, y_train)
-
-# Make predictions
-predictions = model.predict(X_test)
-
-# Evaluate model
-accuracy = accuracy_score(y_test, predictions)
-print(f"Accuracy: {accuracy:.2f}")
-```
-
-### 4. Automation and Scripting
-
-Python excels at automating repetitive tasks:
-
-- **OS Module**: Interact with the operating system
-- **Subprocess Module**: Run external commands and programs
-- **Automation Libraries**: Automate browser with Selenium, GUI with PyAutoGUI
-- **Schedule and Cron**: Run tasks at specific times
-- **Command-line Tools**: Create CLI applications with argparse or click
-
-```python
-# Example: Batch rename files
-import os
-
-def batch_rename(directory, old_ext, new_ext):
-    """Rename all files with old_ext to new_ext in the given directory."""
-    for filename in os.listdir(directory):
-        if filename.endswith(old_ext):
-            base_name = os.path.splitext(filename)[0]
-            old_file = os.path.join(directory, filename)
-            new_file = os.path.join(directory, base_name + new_ext)
-            os.rename(old_file, new_file)
-            print(f"Renamed: {old_file} -> {new_file}")
-
-# Example usage
-batch_rename("./images", ".jpeg", ".jpg")
-```
-
-## Build a Portfolio of Projects
-
-One of the best ways to continue learning Python is by building real projects:
-
-### 1. Start with Small Projects
-
-Begin with manageable projects that reinforce what you've learned:
-- Calculator with a GUI
-- To-do list application
-- Weather app using a public API
-- Simple text-based game
-
-### 2. Progress to Intermediate Projects
-
-Challenge yourself with more complex applications:
-- Blog or content management system
-- E-commerce site
-- Data dashboard
-- Automated trading system
-- Custom API
-
-### 3. Contribute to Open Source
-
-Contributing to open-source projects helps you:
-- Learn from experienced developers
-- Practice reading and understanding complex codebases
-- Get feedback on your code
-- Build your professional network
-
-Look for projects with "good first issue" labels to get started.
-
-## Best Practices and Professional Skills
-
-As you advance, focus on writing better, more maintainable code:
-
-### 1. Code Quality and Style
-
-Follow Python conventions:
-- **PEP 8**: Python's style guide
-- **Linting Tools**: Use tools like flake8, pylint, or black
-- **Type Hints**: Add static typing with annotations
-
-```python
-# Example with type hints
-def calculate_average(numbers: list[float]) -> float:
-    """
-    Calculate the average of a list of numbers.
-    
-    Args:
-        numbers: A list of numbers
-        
-    Returns:
-        The average of the numbers
-        
-    Raises:
-        ZeroDivisionError: If the list is empty
-    """
-    return sum(numbers) / len(numbers)
-```
-
-### 2. Testing
-
-Learn to write tests for your code:
-- **unittest**: Python's built-in testing framework
-- **pytest**: A more powerful testing framework
-- **Test-Driven Development**: Write tests before code
-
-```python
-# Example unittest for a function
-import unittest
-
-def add(a, b):
-    return a + b
-
-class TestAddFunction(unittest.TestCase):
-    def test_add_positive_numbers(self):
-        self.assertEqual(add(2, 3), 5)
-    
-    def test_add_negative_numbers(self):
-        self.assertEqual(add(-1, -2), -3)
-    
-    def test_add_mixed_numbers(self):
-        self.assertEqual(add(-1, 5), 4)
-
-if __name__ == '__main__':
-    unittest.main()
-```
-
-### 3. Documentation
-
-Write clear documentation for your code:
-- **Docstrings**: Document modules, classes, and functions
-- **README Files**: Provide project overviews and usage instructions
-- **API Documentation**: Generate reference documentation from docstrings
-
-### 4. Version Control
-
-Master Git for better code management:
-- Track changes to your code
-- Collaborate with others
-- Create branches for features and fixes
-- Use GitHub or similar platforms to host your code
-
-## Stay Current with Python
-
-Python is constantly evolving, so stay up-to-date:
-
-### 1. Follow Python News Sources
-
-- [Python.org](https://www.python.org/): The official Python website
-- [Python Weekly](https://www.pythonweekly.com/): Newsletter with Python news
-- [Real Python](https://realpython.com/): Tutorials and articles
-- [Planet Python](https://planetpython.org/): Aggregator of Python blogs
-
-### 2. Attend Python Events
-
-- Local Python meetups
-- Conferences like PyCon
-- Online webinars and workshops
-
-### 3. Keep Learning
-
-- Follow online courses from platforms like Coursera, edX, or Udemy
-- Read books on advanced Python topics
-- Watch video tutorials on YouTube
-
-## Learning Path Roadmap
-
-Here's a suggested roadmap to guide your further learning:
-
-1. **Weeks 1-4: Solidify Basics**
-   - Review core concepts
-   - Practice with coding challenges
-   - Build small command-line applications
-
-2. **Weeks 5-8: Intermediate Python**
-   - Learn advanced data structures
-   - Study functions and functional programming
-   - Explore file operations and data handling
-
-3. **Weeks 9-12: Object-Oriented Programming**
-   - Master classes and inheritance
-   - Practice design patterns
-   - Build object-oriented projects
-
-4. **Months 4-6: Specialized Area**
-   - Choose a specialization (web, data science, etc.)
-   - Complete online courses in your chosen area
-   - Start building projects in that domain
-
-5. **Months 7-12: Advanced Projects**
-   - Develop a substantial portfolio project
-   - Contribute to open source
-   - Focus on best practices and professional skills
-
-**Important:**
-Your learning journey should be tailored to your interests and goals. Don't hesitate to adjust this roadmap based on what excites you about Python programming.
-
-## Exercises
-
-**Exercise 1:** Create a personal learning plan based on this roadmap, identifying specific resources, projects, and timelines that match your interests.
-
-**Exercise 2:** Find an open-source Python project related to your interests. Fork it, set it up locally, and identify a small issue or enhancement you could work on.
-
-**Exercise 3:** Choose one of the specialized areas mentioned in this section (web development, data science, etc.) and create a small project that demonstrates the fundamental concepts of that area.
-
-**Exercise 4:** Set up a proper development environment with a linter, formatter, and testing framework. Then refactor one of your earlier projects to follow best practices.
-
-**Hint for Exercise 1:** Start by identifying your end goal (e.g., "I want to become a data scientist" or "I want to build web applications"). Then work backward to determine what skills you need to develop and what projects would help you practice those skills.
-
-Remember, programming is a skill that improves with consistent practice. Be patient with yourself, celebrate your progress, and enjoy the journey of becoming a proficient Python developer!
+- [The Python Tutorial](https://docs.python.org/3/tutorial/)
+- [Python Packaging User Guide](https://packaging.python.org/en/latest/)
+- [Python Library: unittest](https://docs.python.org/3/library/unittest.html)

@@ -39,6 +39,12 @@ with TemporaryDirectory() as tmp:
     print(sorted(rc.hosts))
 ```
 
+```text {filename="Output"}
+('deploy-bot', '', 'demo-token-123')
+('guest', '', 'guest')
+['api.example.com', 'default']
+```
+
 - `authenticators(host)` returns `(login, account, password)`, or the `default` entry, or `None`.
 - `machine` starts an entry. `default` matches every other host.
 

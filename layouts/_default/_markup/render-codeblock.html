@@ -1,3 +1,6 @@
+{{- if eq .Type "mermaid" -}}
+<figure class="diagram not-prose"><pre class="mermaid">{{ .Inner | safeHTML }}</pre></figure>
+{{- else -}}
 {{- $lang := .Type | default "text" -}}
 {{- $file := .Attributes.filename | default .Attributes.title | default "" -}}
 {{- $label := cond (ne $file "") $file (cond (eq $lang "text") "" $lang) -}}
@@ -6,3 +9,4 @@
   <div class="codebox-bar"><span>{{ $label }}</span><button type="button" class="codebox-copy" data-copy-code aria-label="Copy code{{ with $file }} from {{ . }}{{ end }}">Copy</button></div>
   {{ $r.Wrapped }}
 </div>
+{{- end -}}

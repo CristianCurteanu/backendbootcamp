@@ -32,6 +32,12 @@ key = hashlib.scrypt(b"my password", salt=salt, n=2**14, r=8, p=1)
 print(len(salt), len(key))
 ```
 
+```text {filename="Output"}
+2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
+True
+16 64
+```
+
 - `hexdigest()` gives text. `digest()` gives bytes.
 - `update()` lets you hash big files piece by piece (read in chunks of 64 KB).
 - For **passwords**, use a slow hash with a random **salt**: `scrypt`, `pbkdf2_hmac`, or a library such as `argon2`.

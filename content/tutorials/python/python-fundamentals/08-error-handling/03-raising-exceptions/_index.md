@@ -1,479 +1,199 @@
 ---
-title: 'Raising Exceptions in Python'
-linkTitle: 'Raising Exceptions in Python'
+title: "Raising Exceptions"
+linkTitle: "Raising Exceptions"
+description: "Learn when and how to raise exceptions yourself, how to design custom exception classes, how to re-raise and chain errors, and how raise differs from assert."
 weight: 3
 ---
 
-While handling exceptions is important, there are situations where you'll want to deliberately raise exceptions in your code. Raising exceptions allows you to signal errors or exceptional conditions that occur during program execution, making your code more robust and communicative.
+{{< part "concept" "Why raise your own exceptions" >}}
 
-## The `raise` Statement
+So far Python raised the exceptions. But **your** functions must also say "I cannot do this". If a function gets bad input, or cannot do its job, it should **raise an exception**. The alternative, returning `None` or `-1` or an empty string, is easy to ignore, and the error then travels silently through the program and shows up somewhere else, far from its cause. An exception **cannot be ignored by accident**.
 
-Python provides the `raise` statement to explicitly trigger exceptions. The basic syntax is:
+- `raise ValueError("message")` raises an exception. Choose the **built-in type that fits**: `ValueError` (right type, bad value), `TypeError` (wrong type), `KeyError` or `LookupError` (missing), `PermissionError`, `NotImplementedError`.
+- Write a **useful message**: what was wrong, and with which value. `"port 70000 is outside 1-65535"` beats `"invalid"`.
+- A **custom exception** is a class that inherits from `Exception`. Make one for your application's own failures (`PaymentError`, `ValidationError`). Callers can then catch **your** errors without catching everything else. A common design: one **base** class for your package, and subclasses below it.
+- **Re-raise** with a bare `raise` inside an `except` block, to log or clean up and still pass the error on.
+- **Chain** with `raise NewError(...) from error` to wrap a low-level error in a meaningful one and keep the original as the cause.
+- **`assert`** checks something that must be true **if the program is correct** (an internal assumption). It is **not** for validating input, because assertions can be turned off.
 
-```python
-raise ExceptionType("Error message")
-```
+{{< part "code" "Raise, define, wrap and re-raise" >}}
 
-Here's a simple example:
+```python {output=auto}
+class AppError(Exception):
+    """Base class for all errors of this application."""
 
-```python
-def divide(a, b):
-    if b == 0:
-        raise ZeroDivisionError("Cannot divide by zero")
-    return a / b
+class ValidationError(AppError):
+    def __init__(self, field: str, message: str) -> None:
+        super().__init__(f"{field}: {message}")
+        self.field = field
+        self.message = message
 
-try:
-    result = divide(10, 0)
-except ZeroDivisionError as e:
-    print(f"Error: {e}")  # Output: Error: Cannot divide by zero
-```
-
-In this example, rather than letting Python raise the exception, we explicitly raise it with our own custom message.
-
-## When to Raise Exceptions
-
-You should raise exceptions in the following situations:
-
-1. **Input validation**: When function parameters don't meet expected requirements
-2. **Impossible state**: When the program reaches a state that shouldn't be possible
-3. **API contracts**: When your code interface contract is violated
-4. **Resource unavailability**: When required resources aren't accessible
-5. **Business rules**: When business logic constraints are violated
-
-Here's an example of input validation:
-
-```python
-def calculate_square_root(number):
-    if not isinstance(number, (int, float)):
-        raise TypeError("Input must be a number")
-    if number < 0:
-        raise ValueError("Cannot calculate square root of a negative number")
-    
-    return number ** 0.5
-
-try:
-    result = calculate_square_root(-5)
-except ValueError as e:
-    print(f"Error: {e}")  # Output: Error: Cannot calculate square root of a negative number
-```
-
-**Important:**
-Raising exceptions is not just about preventing errors but also about making your code communicate issues clearly. A well-crafted exception explains what went wrong and why.
-
-## Built-in Exception Types
-
-Python provides many built-in exception types to handle various error situations:
-
-| Exception | Description |
-|-----------|-------------|
-| `Exception` | Base class for all exceptions |
-| `ArithmeticError` | Base class for arithmetic errors |
-| `AssertionError` | Raised when an assert statement fails |
-| `AttributeError` | Raised when attribute reference/assignment fails |
-| `EOFError` | Raised when input() hits end-of-file condition |
-| `FileNotFoundError` | Raised when a file or directory is requested but doesn't exist |
-| `ImportError` | Raised when the imported module is not found |
-| `IndexError` | Raised when index of a sequence is out of range |
-| `KeyError` | Raised when a key is not found in a dictionary |
-| `KeyboardInterrupt` | Raised when the user hits interrupt key (Ctrl+C) |
-| `NameError` | Raised when a local or global name is not found |
-| `NotImplementedError` | Raised by abstract methods |
-| `OSError` | Raised when system operation causes system error |
-| `OverflowError` | Raised when the result of an arithmetic operation is too large |
-| `RuntimeError` | Raised when an error does not fall under any other category |
-| `StopIteration` | Raised by next() to indicate there are no further items |
-| `SyntaxError` | Raised by parser when syntax error is encountered |
-| `TypeError` | Raised when a function or operation is applied to an object of incorrect type |
-| `ValueError` | Raised when a function gets an argument of correct type but improper value |
-| `ZeroDivisionError` | Raised when division or modulo by zero occurs |
-
-Choose the most appropriate exception type based on the error situation to make your code more clear and maintainable.
-
-## Creating Custom Exceptions
-
-For specialized error handling, you can create your own exception classes by inheriting from the built-in `Exception` class or a more specific exception class:
-
-```python
-class InsufficientFundsError(Exception):
-    """Exception raised when a withdrawal exceeds the available balance."""
-    
-    def __init__(self, balance, amount, message="Insufficient funds"):
-        self.balance = balance
-        self.amount = amount
-        self.message = f"{message}: available balance ${balance}, attempted withdrawal ${amount}"
-        super().__init__(self.message)
-
-class BankAccount:
-    def __init__(self, owner, balance=0):
-        self.owner = owner
-        self.balance = balance
-        
-    def withdraw(self, amount):
-        if amount > self.balance:
-            raise InsufficientFundsError(self.balance, amount)
-        
-        self.balance -= amount
-        return self.balance
-
-try:
-    account = BankAccount("John Doe", 100)
-    account.withdraw(150)
-except InsufficientFundsError as e:
-    print(f"Transaction failed: {e}")
-    # Output: Transaction failed: Insufficient funds: available balance $100, attempted withdrawal $150
-```
-
-Custom exceptions:
-- Make error handling more specific and readable
-- Allow storing of additional context relevant to the exception
-- Create a hierarchy of exception types for your application domain
-
-**Note:**
-Name your custom exceptions with the suffix "Error" to follow Python convention and make the code more readable.
-
-## Re-raising Exceptions
-
-Sometimes you want to catch an exception, perform some operations, and then re-raise the exception to be handled further up the call stack:
-
-```python
-def process_data(data):
-    try:
-        result = complex_calculation(data)
-        return result
-    except ValueError as e:
-        print(f"Logging error: {e}")
-        # Clean up resources, log the error, etc.
-        raise  # Re-raise the caught exception
-```
-
-You can also raise a different exception while preserving the original exception as the cause using the `from` keyword:
-
-```python
-def read_configuration():
-    try:
-        with open("config.json", "r") as file:
-            import json
-            return json.load(file)
-    except json.JSONDecodeError as e:
-        # Transform the exception to a more application-specific one
-        raise ConfigurationError("Invalid configuration format") from e
-    except FileNotFoundError as e:
-        raise ConfigurationError("Configuration file not found") from e
-```
-
-The `from` clause maintains the traceback of the original exception, which helps with debugging.
-
-## Raising from Exception Handlers
-
-You can also use exception handlers to transform lower-level exceptions into higher-level ones that make more sense in your application's context:
-
-```python
-def get_user_data(user_id):
-    try:
-        # Database operations that might raise various exceptions
-        return database.find_user(user_id)
-    except database.ConnectionError:
-        raise ServiceUnavailableError("Database connection failed")
-    except database.QueryError:
-        raise InvalidRequestError(f"Invalid user ID format: {user_id}")
-    except database.TimeoutError:
-        raise ServiceUnavailableError("Database query timed out")
-```
-
-This pattern helps in creating a clear separation between the internal implementation details and the external API of your module.
-
-## Assertions vs. Exceptions
-
-Python provides an `assert` statement, which can also raise exceptions (specifically, `AssertionError`). However, assertions and exceptions serve different purposes:
-
-```python
-def calculate_average(numbers):
-    # Assertion: used for conditions that should never happen
-    # and indicate a bug in the program
-    assert isinstance(numbers, list), "Numbers must be a list"
-    assert numbers, "List cannot be empty"
-    
-    # Exception: used for expected error conditions
-    # that can happen during normal operation
-    if not all(isinstance(x, (int, float)) for x in numbers):
-        raise TypeError("All elements must be numbers")
-    
-    return sum(numbers) / len(numbers)
-```
-
-**Important:**
-- Use assertions for programmer errors that should never happen in production
-- Use exceptions for expected error conditions that might happen in normal operation
-- Assertions can be disabled globally in production by running Python with the `-O` optimization flag
-
-## Practical Example: File Processing with Exception Handling
-
-Let's look at a practical example that demonstrates raising and handling exceptions:
-
-```python
-def process_data_file(filename):
-    """
-    Process data from a file with comprehensive error handling.
-    
-    Args:
-        filename (str): The name of the file to process
-        
-    Returns:
-        list: Processed data from the file
-        
-    Raises:
-        ValueError: If the file format is invalid
-        FileNotFoundError: If the file doesn't exist
-        PermissionError: If we don't have permission to read the file
-    """
-    try:
-        with open(filename, 'r') as file:
-            lines = file.readlines()
-            
-        if not lines:
-            raise ValueError(f"File '{filename}' is empty")
-            
-        processed_data = []
-        for line_num, line in enumerate(lines, 1):
-            line = line.strip()
-            
-            if not line:
-                continue  # Skip empty lines
-                
-            try:
-                # Assume each line should contain comma-separated numbers
-                values = [float(val) for val in line.split(',')]
-                
-                if not values:
-                    raise ValueError(f"Line {line_num} doesn't contain any values")
-                    
-                processed_data.append(values)
-                
-            except ValueError as e:
-                # Re-raise with more context
-                raise ValueError(f"Error in line {line_num}: {line} - {str(e)}") from e
-                
-        return processed_data
-        
-    except FileNotFoundError:
-        raise FileNotFoundError(f"File '{filename}' does not exist")
-    except PermissionError:
-        raise PermissionError(f"No permission to read '{filename}'")
-    except Exception as e:
-        # Catch-all for unexpected errors
-        raise RuntimeError(f"Unexpected error processing '{filename}'") from e
-
-# Usage
-try:
-    data = process_data_file("measurements.csv")
-    print(f"Successfully processed {len(data)} data points")
-except ValueError as e:
-    print(f"Data format error: {e}")
-except FileNotFoundError as e:
-    print(f"File error: {e}")
-except PermissionError as e:
-    print(f"Permission error: {e}")
-except Exception as e:
-    print(f"Unexpected error: {e}")
-    # In a real application, you might log the full traceback here
-```
-
-This example demonstrates:
-1. Raising specific exceptions for different error conditions
-2. Adding context to exceptions
-3. Re-raising exceptions with additional information
-4. Using exception hierarchy for organized error handling
-
-## The Zen of Exception Handling
-
-For effective exception handling and raising:
-
-1. **Be specific**: Raise the most specific exception type for the error
-   ```python
-   # Good
-   if not os.path.exists(filename):
-       raise FileNotFoundError(f"File {filename} not found")
-   
-   # Less good
-   if not os.path.exists(filename):
-       raise Exception(f"File {filename} not found")  # Too generic
-   ```
-
-2. **Provide context**: Include specific information in exception messages
-   ```python
-   # Good
-   raise ValueError(f"Invalid age: {age}. Age must be between 0 and 120")
-   
-   # Less good
-   raise ValueError("Invalid input")  # Too vague
-   ```
-
-3. **Catch only what you can handle**: Don't catch exceptions you don't plan to handle properly
-   ```python
-   # Good
-   try:
-       process_data(user_input)
-   except ValueError as e:
-       print(f"Invalid input: {e}")
-   
-   # Dangerous
-   try:
-       process_data(user_input)
-   except Exception:  # Catches everything, including programming errors
-       print("An error occurred")
-   ```
-
-4. **Don't suppress exceptions**: Avoid empty except blocks
-   ```python
-   # Bad practice
-   try:
-       process_data(user_input)
-   except:
-       pass  # Silently ignores all errors
-   ```
-
-5. **Clean up resources**: Use `finally` or context managers to ensure resources are released
-   ```python
-   # Good
-   try:
-       file = open("data.txt", "r")
-       process_file(file)
-   except Exception as e:
-       handle_error(e)
-   finally:
-       file.close()  # Always executed
-   
-   # Better
-   with open("data.txt", "r") as file:  # Context manager handles closing
-       process_file(file)
-   ```
-
-## Common Patterns for Raising Exceptions
-
-### 1. Validate Inputs Early
-
-Check function inputs immediately and raise exceptions before doing any work:
-
-```python
-def process_user_data(user_id, data):
-    if not isinstance(user_id, int) or user_id <= 0:
-        raise ValueError(f"Invalid user ID: {user_id}. Must be a positive integer.")
-    
-    if not isinstance(data, dict):
-        raise TypeError(f"Data must be a dictionary, got {type(data).__name__}")
-    
-    required_fields = ['name', 'email', 'age']
-    for field in required_fields:
-        if field not in data:
-            raise ValueError(f"Missing required field: {field}")
-    
-    # Now we can safely proceed with processing
-    # ...
-```
-
-### 2. Use a Factory Function to Handle Multiple Error Cases
-
-For complex validation logic:
-
-```python
-def create_user(user_data):
-    try:
-        validate_name(user_data.get('name'))
-        validate_email(user_data.get('email'))
-        validate_age(user_data.get('age'))
-        validate_address(user_data.get('address'))
-        
-        return User(**user_data)
-        
-    except ValueError as e:
-        # Re-package multiple validation errors into one user-friendly message
-        raise ValueError(f"Invalid user data: {e}") from e
-```
-
-### 3. Explicit Error Messages with Contextual Information
-
-Include relevant context in error messages:
-
-```python
-def withdraw(account, amount):
-    if amount <= 0:
-        raise ValueError(f"Withdrawal amount must be positive, got {amount}")
-    
-    if amount > account.balance:
-        raise InsufficientFundsError(
-            balance=account.balance,
-            amount=amount,
-            message=f"Account {account.id} has insufficient funds"
-        )
-    
-    # Process withdrawal
-    # ...
-```
-
-### 4. Error Hierarchies for API Design
-
-Create an exception hierarchy for cleaner API design:
-
-```python
-# Base exception for your module
-class DatabaseError(Exception):
-    """Base class for all database exceptions."""
+class PaymentError(AppError):
     pass
 
-# More specific exceptions
-class ConnectionError(DatabaseError):
-    """Raised when connection to the database fails."""
-    pass
+def validate_user(data: dict) -> dict:
+    if not isinstance(data.get("name"), str) or not data["name"].strip():
+        raise ValidationError("name", "must be a non-empty string")
+    age = data.get("age")
+    if not isinstance(age, int) or isinstance(age, bool):
+        raise ValidationError("age", f"must be an integer, got {type(age).__name__}")
+    if not 0 <= age <= 150:
+        raise ValidationError("age", f"{age} is outside 0-150")
+    return data
 
-class QueryError(DatabaseError):
-    """Raised when a query is invalid."""
-    pass
-
-class RecordNotFoundError(QueryError):
-    """Raised when a requested record doesn't exist."""
-    pass
-
-# Usage in code
-def get_user(user_id):
+for data in ({"name": "Ada", "age": 36}, {"name": "", "age": 1}, {"name": "Bob", "age": "x"}, {"name": "Cy", "age": 500}):
     try:
-        connect_to_db()
-    except IOError as e:
-        raise ConnectionError("Failed to connect to database") from e
-    
+        print("ok:", validate_user(data)["name"])
+    except ValidationError as error:
+        print("invalid field", repr(error.field), "->", error)
+
+def charge(card: dict, cents: int) -> str:
     try:
-        result = execute_query(f"SELECT * FROM users WHERE id = {user_id}")
-        if not result:
-            raise RecordNotFoundError(f"User with ID {user_id} does not exist")
-        return result
-    except SyntaxError as e:
-        raise QueryError(f"Invalid query syntax: {e}") from e
+        token = card["token"]
+    except KeyError as error:
+        raise PaymentError("card has no token") from error       # wrap, and keep the cause
+    return f"charged {cents} with {token}"
+
+try:
+    charge({}, 500)
+except AppError as error:                                        # one handler for every app error
+    print(type(error).__name__, "-", error, "| caused by", type(error.__cause__).__name__)
 ```
 
-## Exercises
-
-**Exercise 1:** Write a function called `divide_numbers` that takes two parameters and returns their division. The function should raise appropriate exceptions for different error cases, such as non-numeric inputs or division by zero.
-
-**Exercise 2:** Create a `Person` class with attributes for name, age, and email. Implement validation in the `__init__` method to raise appropriate exceptions if:
-- Name is not a string or is empty
-- Age is not a number or is negative
-- Email doesn't contain an '@' character
-
-**Exercise 3:** Implement a custom exception hierarchy for a banking system. Create a base `BankException` class and at least three specific exception types that inherit from it (like `InsufficientFundsError`, `AccountNotFoundError`, etc.). Then write a `transfer_money` function that uses these exceptions.
-
-**Exercise 4:** Write a function that reads a JSON configuration file and raises appropriate exceptions with helpful error messages for different failure modes (file not found, invalid JSON, missing required fields, etc.).
-
-**Hint for Exercise 1:** Consider using `isinstance()` to check the types of the input parameters, and use specific exceptions like `TypeError` for wrong types and `ZeroDivisionError` for division by zero.
-
-```python
-# Exercise 1 solution outline
-def divide_numbers(a, b):
-    if not isinstance(a, (int, float)) or not isinstance(b, (int, float)):
-        raise TypeError("Both inputs must be numbers")
-    
-    if b == 0:
-        raise ZeroDivisionError("Cannot divide by zero")
-    
-    return a / b
+```text {filename="Output"}
+ok: Ada
+invalid field 'name' -> name: must be a non-empty string
+invalid field 'age' -> age: must be an integer, got str
+invalid field 'age' -> age: 500 is outside 0-150
+PaymentError - card has no token | caused by KeyError
 ```
 
-In the next section, we'll explore debugging techniques and tools in Python to help you find and fix errors in your code more efficiently.
+Re-raising and the difference between `raise` and `assert`:
+
+```python {output=auto}
+import logging
+import sys
+
+logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(levelname)s %(message)s")
+
+def process(value):
+    try:
+        return 10 / value
+    except ZeroDivisionError:
+        logging.warning("division failed for %r, re-raising", value)
+        raise                                                    # the same exception continues upwards
+
+try:
+    process(0)
+except ZeroDivisionError as error:
+    print("caller got:", error)
+
+def average(values):
+    assert len(values) > 0, "average() needs at least one value"   # an internal assumption
+    return sum(values) / len(values)
+
+try:
+    average([])
+except AssertionError as error:
+    print("AssertionError:", error)
+
+def parse_age(text):
+    age = int(text)
+    if age < 0:
+        raise ValueError(f"age must not be negative, got {age}")     # input checks use raise
+    return age
+
+try:
+    parse_age("-4")
+except ValueError as error:
+    print("ValueError:", error)
+```
+
+```text {filename="Output"}
+WARNING division failed for 0, re-raising
+caller got: division by zero
+AssertionError: average() needs at least one value
+ValueError: age must not be negative, got -4
+```
+
+Run Python with `-O` and every `assert` is skipped. That is why the second check uses `raise`: input validation must never disappear.
+
+{{< part "ops" "Designing errors for real systems" >}}
+
+- **Use a small hierarchy for your package.** One base class (`AppError`) lets callers catch everything from your library with one `except`, and subclasses let them react to specific cases.
+- **Messages are for people, attributes are for programs.** Put machine-readable data on the exception (`error.field`, `error.status_code`), and not only in the text. Web APIs turn these into error responses.
+- **Do not put secrets or personal data in messages.** Messages end up in logs, error trackers and sometimes in responses.
+- **Raise early.** Check arguments at the start of a function (guard clauses), so that errors appear near their cause.
+- **Do not return error values** (`None`, `False`, `-1`) for real failures. Use exceptions. Return `None` only for the normal "nothing found" case, and document it.
+- **Keep the cause.** Use `from error` when you translate. Without it, the traceback shows "During handling of the above exception, another exception occurred", which is confusing. Use `from None` only to hide an irrelevant cause on purpose.
+- **Do not catch and re-raise without a purpose.** An `except` block that only does `raise` is noise.
+- **Assertions are for developers.** Use them for "this can never happen" checks and in tests. Never for user input, permissions or anything that must hold in production.
+- **Exceptions have a cost,** but a small one. Do not worry about it in normal code. For a very hot loop with a frequent failure, a test (`if key in data`) is cheaper.
+- **Document what a function raises** in its docstring, so that callers know what to handle.
+
+| Symptom | Likely cause | First action |
+|---|---|---|
+| A caller must catch five different built-in errors from your function | No custom base exception | Define `AppError` and subclasses |
+| "During handling of the above exception, another exception occurred" | A new exception was raised in a handler without `from` | Use `raise ... from error` |
+| Validation is skipped in production | An `assert` was used and `-O` removed it | Use `if` and `raise` |
+| An error message includes a password | The value was formatted into the message | Leave sensitive values out |
+
+{{< part "impact" "What you can do now" >}}
+
+- Raise built-in and custom exceptions with clear messages, and design a small hierarchy.
+- Wrap, chain and re-raise errors without losing the cause.
+- Use `assert` for internal assumptions only, and `raise` for input validation.
+
+{{< callout type="exercise" title="Exercise: A validation error with several problems" >}}
+Write a class `ValidationError(Exception)` that holds a list `problems` and builds its message from them (joined with `"; "`). Write `validate_order(order)` for a dictionary with `"id"` (a positive integer), `"items"` (a non-empty list) and `"email"` (must contain `"@"`). It **collects all problems** and raises one `ValidationError` if the list is not empty. It returns the order when valid. The problem texts must start with the field name.
+{{< /callout >}}
+
+<details>
+<summary>Show a solution</summary>
+
+```python {check=true}
+class ValidationError(Exception):
+    def __init__(self, problems: list[str]) -> None:
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+def validate_order(order: dict) -> dict:
+    problems = []
+    order_id = order.get("id")
+    if not isinstance(order_id, int) or isinstance(order_id, bool) or order_id < 1:
+        problems.append("id: must be a positive integer")
+    items = order.get("items")
+    if not isinstance(items, list) or not items:
+        problems.append("items: must be a non-empty list")
+    email = order.get("email")
+    if not isinstance(email, str) or "@" not in email:
+        problems.append("email: must contain @")
+    if problems:
+        raise ValidationError(problems)
+    return order
+
+good = {"id": 7, "items": ["pen"], "email": "a@example.org"}
+assert validate_order(good) is good
+try:
+    validate_order({"id": 0, "items": [], "email": "nope"})
+except ValidationError as error:
+    assert error.problems == ["id: must be a positive integer", "items: must be a non-empty list", "email: must contain @"]
+    assert str(error).count(";") == 2
+else:
+    raise AssertionError("expected ValidationError")
+try:
+    validate_order({"id": 1, "items": ["x"]})
+except ValidationError as error:
+    assert error.problems == ["email: must contain @"]
+print("all problems are reported together")
+```
+
+</details>
+
+{{< quiz id="raise1" q="Why should input validation use raise and not assert?" options="Assertions can be disabled with the -O option|assert is slower|assert cannot take a message" answer="0" explain="With python -O, assert statements are removed, so a check that must always run needs raise." >}}
+
+**Further reading**
+
+- [Python Tutorial: Raising exceptions](https://docs.python.org/3/tutorial/errors.html#raising-exceptions)
+- [Python Tutorial: User-defined exceptions](https://docs.python.org/3/tutorial/errors.html#user-defined-exceptions)
+- [Python Language Reference: The assert statement](https://docs.python.org/3/reference/simple_stmts.html#the-assert-statement)

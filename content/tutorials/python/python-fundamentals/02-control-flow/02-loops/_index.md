@@ -1,681 +1,153 @@
 ---
-title: 'Loops (for, while)'
-linkTitle: 'Loops (for, while)'
+title: "Loops"
+linkTitle: "Loops"
+description: "Learn how for and while loops repeat work, how to loop over data with range, enumerate and zip, and how to avoid infinite loops and slow nested loops."
 weight: 2
 ---
 
+{{< part "concept" "Why loops matter" >}}
 
-Loops allow you to execute a block of code repeatedly. They are essential when you need to perform the same action multiple times or process collections of data. Python provides two main types of loops: `for` loops and `while` loops.
+Computers are good at doing the same thing many times. A **loop** repeats a block of code. You use it to process every row of a file, every item in an order, or every request in a queue.
 
-## The `for` Loop
+Python has two loops:
+- **`for`** goes through the items of any **iterable** (a list, a string, a file, a `range`). You use it when you know what to loop over.
+- **`while`** repeats **as long as a condition is true**. You use it when you do not know how many times, for example: until the user answers correctly, or until a queue is empty.
 
-The `for` loop in Python is designed to iterate over a sequence (like a list, tuple, dictionary, set, or string) or other iterable objects. The general syntax is:
+Useful helpers:
+- `range(n)` gives `0 ... n-1`. `enumerate(items)` gives `(index, item)` pairs. `zip(a, b)` walks two sequences together.
+- A **comprehension** builds a list in one line: `[x * x for x in numbers if x > 0]`. It is a loop and a filter in one expression.
 
-```python
-for variable in iterable:
-    # Code to execute in each iteration
+A `while` loop needs something inside it that **eventually makes the condition false**. If nothing does, the loop runs forever.
+
+A loop repeats its body until the condition fails or the items run out.
+
+```mermaid
+flowchart TD
+  S["Start"] --> C{"More items or condition true?"}
+  C -->|yes| B["Run the loop body"] --> C
+  C -->|no| E["Leave the loop"]
 ```
 
-Let's explore some common uses of `for` loops:
+{{< part "code" "for, while and comprehensions" >}}
 
-### Iterating Over a List
-
-```python
-fruits = ["apple", "banana", "cherry"]
-
-for fruit in fruits:
-    print(f"I like {fruit}s")
-
-# Output:
-# I like apples
-# I like bananas
-# I like cherrys
-```
-
-In this example, the loop variable `fruit` takes on each value in the `fruits` list, one at a time.
-
-### Iterating Over a String
-
-Strings are sequences of characters, so you can iterate over them:
-
-```python
-message = "Hello"
-
-for character in message:
-    print(character)
-
-# Output:
-# H
-# e
-# l
-# l
-# o
-```
-
-### Using the `range()` Function
-
-The `range()` function generates a sequence of numbers, which is perfect for `for` loops:
-
-```python
-# range(stop) - generates numbers from 0 to stop-1
-for i in range(5):
-    print(i)
-# Output: 0 1 2 3 4
-
-# range(start, stop) - generates numbers from start to stop-1
-for i in range(2, 6):
-    print(i)
-# Output: 2 3 4 5
-
-# range(start, stop, step) - generates numbers from start to stop-1 with step
-for i in range(1, 10, 2):
-    print(i)
-# Output: 1 3 5 7 9
-```
-
-The `range()` function is commonly used when you need to repeat an action a specific number of times or when you need the indices of a sequence.
-
-### Iterating With Index Using `enumerate()`
-
-If you need both the value and its position (index) in the sequence, use the `enumerate()` function:
-
-```python
-fruits = ["apple", "banana", "cherry"]
-
-for index, fruit in enumerate(fruits):
-    print(f"{index}: {fruit}")
-
-# Output:
-# 0: apple
-# 1: banana
-# 2: cherry
-```
-
-### Iterating Over Dictionaries
-
-When iterating over a dictionary, the loop variable takes on the keys:
-
-```python
-person = {
-    "name": "John",
-    "age": 30,
-    "city": "New York"
-}
-
-# Iterating over keys (default)
-for key in person:
-    print(f"Key: {key}, Value: {person[key]}")
-
-# Explicitly iterating over keys
-for key in person.keys():
-    print(f"Key: {key}")
-
-# Iterating over values
-for value in person.values():
-    print(f"Value: {value}")
-
-# Iterating over key-value pairs
-for key, value in person.items():
-    print(f"Key: {key}, Value: {value}")
-```
-
-**Important:**
-When iterating over a dictionary, the order of items was not guaranteed before Python 3.7. Since Python 3.7, dictionaries maintain insertion order.
-
-## The `while` Loop
-
-The `while` loop executes a block of code as long as a specified condition is `True`. The general syntax is:
-
-```python
-while condition:
-    # Code to execute in each iteration
-```
-
-### Basic `while` Loop
-
-```python
-count = 0
-
-while count < 5:
-    print(f"Count: {count}")
-    count += 1  # Increment count to avoid an infinite loop
-
-# Output:
-# Count: 0
-# Count: 1
-# Count: 2
-# Count: 3
-# Count: 4
-```
-
-**Important:**
-Always ensure that the condition in a `while` loop will eventually become `False`, or you'll create an infinite loop that will run forever (or until you force the program to stop).
-
-### User Input Validation with `while`
-
-The `while` loop is particularly useful for validating user input:
-
-```python
-while True:
-    response = input("Enter 'yes' or 'no': ").lower()
-    
-    if response == "yes" or response == "no":
-        break  # Exit the loop if valid input
-    else:
-        print("Invalid input. Try again.")
-
-print(f"You entered: {response}")
-```
-
-This loop continues asking for input until the user enters either "yes" or "no".
-
-### `while` Loop with a Counter
-
-You can use a counter variable to control how many times a loop executes:
-
-```python
-attempts = 0
-max_attempts = 3
-
-while attempts < max_attempts:
-    password = input("Enter your password: ")
-    
-    if password == "secret":
-        print("Access granted!")
-        break
-    else:
-        attempts += 1
-        remaining = max_attempts - attempts
-        if remaining > 0:
-            print(f"Incorrect password. {remaining} attempts remaining.")
-        else:
-            print("Access denied. Too many incorrect attempts.")
-```
-
-This example limits the user to three password attempts.
-
-## Loop Control Statements
-
-Python provides several statements to control the flow of loops:
-
-### The `break` Statement
-
-The `break` statement exits the innermost loop prematurely:
-
-```python
-for i in range(1, 10):
-    if i == 5:
-        break  # Exit the loop when i equals 5
-    print(i)
-
-# Output: 1 2 3 4
-```
-
-### The `continue` Statement
-
-The `continue` statement skips the rest of the current iteration and jumps to the next iteration:
-
-```python
-for i in range(1, 10):
-    if i % 2 == 0:
-        continue  # Skip even numbers
-    print(i)
-
-# Output: 1 3 5 7 9
-```
-
-### The `else` Clause in Loops
-
-Surprisingly, Python allows an `else` clause with loops. The `else` block executes after the loop completes normally (i.e., not via a `break` statement):
-
-```python
-# Find a number in a list
-numbers = [1, 3, 5, 7, 9]
-search_for = 5
-
-for num in numbers:
-    if num == search_for:
-        print(f"Found {search_for}!")
-        break
-else:
-    print(f"{search_for} is not in the list.")
-
-# Output: Found 5!
-
-# Try searching for a number not in the list
-search_for = 6
-
-for num in numbers:
-    if num == search_for:
-        print(f"Found {search_for}!")
-        break
-else:
-    print(f"{search_for} is not in the list.")
-
-# Output: 6 is not in the list.
-```
-
-The `else` clause is useful for implementing search algorithms where you need to know whether the loop completed without finding the item.
-
-## Nested Loops
-
-You can place one loop inside another to create nested loops:
-
-```python
-for i in range(1, 4):  # Outer loop
-    for j in range(1, 4):  # Inner loop
-        print(f"({i}, {j})", end=" ")
-    print()  # New line after each row
-
-# Output:
-# (1, 1) (1, 2) (1, 3) 
-# (2, 1) (2, 2) (2, 3) 
-# (3, 1) (3, 2) (3, 3) 
-```
-
-Nested loops are particularly useful for working with multi-dimensional data structures:
-
-```python
-# Print a 2D list in a grid format
-matrix = [
-    [1, 2, 3],
-    [4, 5, 6],
-    [7, 8, 9]
-]
-
-for row in matrix:
-    for element in row:
-        print(element, end=" ")
-    print()  # New line after each row
-
-# Output:
-# 1 2 3 
-# 4 5 6 
-# 7 8 9 
-```
-
-## List Comprehensions
-
-Python offers a concise way to create lists using a single line of code called a list comprehension:
-
-```python
-# Traditional approach
-squares = []
-for i in range(1, 6):
-    squares.append(i ** 2)
-print(squares)  # [1, 4, 9, 16, 25]
-
-# List comprehension approach
-squares = [i ** 2 for i in range(1, 6)]
-print(squares)  # [1, 4, 9, 16, 25]
-```
-
-You can also add conditions to list comprehensions:
-
-```python
-# Only include squares of even numbers
-even_squares = [i ** 2 for i in range(1, 11) if i % 2 == 0]
-print(even_squares)  # [4, 16, 36, 64, 100]
-```
-
-List comprehensions can replace many common for-loop patterns and make your code more concise and readable.
-
-## Dictionary Comprehensions
-
-Similar to list comprehensions, you can create dictionaries in a concise way:
-
-```python
-# Create a dictionary of squares
-squares_dict = {i: i ** 2 for i in range(1, 6)}
-print(squares_dict)  # {1: 1, 2: 4, 3: 9, 4: 16, 5: 25}
-
-# Create a dictionary with a condition
-even_squares_dict = {i: i ** 2 for i in range(1, 11) if i % 2 == 0}
-print(even_squares_dict)  # {2: 4, 4: 16, 6: 36, 8: 64, 10: 100}
-```
-
-### Practical Examples
-
-#### Example 1: Sum of Numbers
-
-Calculate the sum of all numbers from 1 to n using both `for` and `while` loops:
-
-```python
-def sum_with_for(n):
-    """Calculate the sum of numbers from 1 to n using a for loop."""
-    total = 0
-    for i in range(1, n + 1):
-        total += i
-    return total
-
-def sum_with_while(n):
-    """Calculate the sum of numbers from 1 to n using a while loop."""
-    total = 0
-    i = 1
-    while i <= n:
-        total += i
-        i += 1
-    return total
-
-# Test both functions
-n = 10
-print(f"Sum of numbers from 1 to {n} (for loop): {sum_with_for(n)}")
-print(f"Sum of numbers from 1 to {n} (while loop): {sum_with_while(n)}")
-```
-
-#### Example 2: FizzBuzz
-
-The classic programming challenge:
-
-```python
-def fizzbuzz(n):
-    """
-    Print numbers from 1 to n, but for multiples of 3 print "Fizz",
-    for multiples of 5 print "Buzz", and for multiples of both print "FizzBuzz".
-    """
-    for i in range(1, n + 1):
-        if i % 3 == 0 and i % 5 == 0:
-            print("FizzBuzz")
-        elif i % 3 == 0:
-            print("Fizz")
-        elif i % 5 == 0:
-            print("Buzz")
-        else:
-            print(i)
-
-# Run FizzBuzz for numbers 1 to 15
-fizzbuzz(15)
-```
-
-#### Example 3: Prime Number Finder
-
-Find all prime numbers up to a given limit:
-
-```python
-def find_primes(limit):
-    """Find all prime numbers up to the given limit."""
-    primes = []
-    
-    for num in range(2, limit + 1):
-        is_prime = True
-        
-        # Check if num is divisible by any smaller number
-        for divisor in range(2, int(num ** 0.5) + 1):
-            if num % divisor == 0:
-                is_prime = False
-                break
-        
-        if is_prime:
-            primes.append(num)
-    
-    return primes
-
-# Find all primes up to 50
-print(find_primes(50))
-```
-
-#### Example 4: Word Counter
-
-Count the occurrences of each word in a text:
-
-```python
-def count_words(text):
-    """Count the occurrences of each word in the given text."""
-    # Create an empty dictionary to store word counts
-    word_counts = {}
-    
-    # Split the text into words
-    words = text.split()
-    
-    # Loop through each word
-    for word in words:
-        # Remove punctuation and convert to lowercase
-        clean_word = word.strip(".,!?\"'()[]{}:;").lower()
-        
-        if clean_word:  # Skip empty strings
-            # Increment the count for this word
-            if clean_word in word_counts:
-                word_counts[clean_word] += 1
-            else:
-                word_counts[clean_word] = 1
-    
-    return word_counts
-
-# Sample text
-sample_text = """
-Python is a powerful programming language. Python is easy to learn.
-Python is used for web development, data analysis, artificial intelligence, and more.
-"""
-
-# Count words
-result = count_words(sample_text)
-
-# Print the results in a readable format
-print("Word Counts:")
-for word, count in sorted(result.items()):
-    print(f"{word}: {count}")
-```
-
-### Loop Efficiency and Best Practices
-
-#### 1. Choose the Right Loop
-
-- Use `for` loops when you know the number of iterations in advance or when iterating over a collection.
-- Use `while` loops when you need to continue until a condition changes or for indefinite iterations.
-
-```python
-# Good use of for loop
-for i in range(10):
-    print(i)
-
-# Good use of while loop
-response = ""
-while response != "quit":
-    response = input("Enter a command (type 'quit' to exit): ")
-    # Process the response
-```
-
-#### 2. Avoid Modifying the Iteration Variable in a `for` Loop
-
-In Python, the iteration variable is automatically updated by the loop mechanism. Modifying it manually can lead to unexpected behavior:
-
-```python
-# Problematic - modifying the iteration variable
-for i in range(5):
-    print(i)
-    i += 2  # This has no effect on the loop's behavior
-
-# Better approach if you need to skip items
-i = 0
-while i < 5:
-    print(i)
-    i += 3  # Skip by incrementing more than 1
-```
-
-#### 3. Avoid Modifying Collections During Iteration
-
-Modifying a collection while iterating over it can lead to unexpected behavior:
-
-```python
-# Problematic - modifying a list during iteration
-numbers = [1, 2, 3, 4, 5]
-for num in numbers:
-    if num % 2 == 0:
-        numbers.remove(num)  # This modifies the list being iterated
-
-# Better approach
-numbers = [1, 2, 3, 4, 5]
-numbers = [num for num in numbers if num % 2 != 0]
-# or
-odd_numbers = []
-for num in numbers:
-    if num % 2 != 0:
-        odd_numbers.append(num)
-numbers = odd_numbers
-```
-
-#### 4. Use `enumerate()` Instead of Manual Counting
-
-```python
-# Manual index tracking
-fruits = ["apple", "banana", "cherry"]
-index = 0
-for fruit in fruits:
-    print(f"{index}: {fruit}")
-    index += 1
-
-# Better approach with enumerate()
-for index, fruit in enumerate(fruits):
-    print(f"{index}: {fruit}")
-```
-
-#### 5. Use List Comprehensions for Simple Transformations
-
-```python
-# Traditional loop for transformation
-numbers = [1, 2, 3, 4, 5]
-squared = []
-for num in numbers:
-    squared.append(num ** 2)
-
-# Cleaner approach with list comprehension
-numbers = [1, 2, 3, 4, 5]
-squared = [num ** 2 for num in numbers]
-```
-
-#### 6. Break Out of Complex Loops Early
-
-```python
-def find_item(matrix, target):
-    """Find an item in a 2D matrix."""
-    for i, row in enumerate(matrix):
-        for j, value in enumerate(row):
-            if value == target:
-                return (i, j)  # Return early when found
-    return None  # Not found
-```
-
-#### 7. Be Aware of the Performance Impact of Nested Loops
-
-Nested loops multiply the number of iterations, which can impact performance for large data sets:
-
-```python
-# This runs in O(n²) time
-n = 1000
-for i in range(n):
-    for j in range(n):
-        # Some operation
-
-# Consider if there's a more efficient algorithm
-```
-
-### Common Loop Patterns
-
-#### Pattern 1: Loop with a Counter
-
-```python
-count = 0
-for item in collection:
-    if condition(item):
-        count += 1
-print(f"Found {count} items matching the condition")
-```
-
-#### Pattern 2: Find the Maximum/Minimum Value
-
-```python
-numbers = [23, 54, 12, 87, 34]
-max_value = numbers[0]  # Assume the first item is the maximum
-
-for num in numbers[1:]:  # Start from the second item
-    if num > max_value:
-        max_value = num
-
-print(f"The maximum value is {max_value}")
-```
-
-#### Pattern 3: Filtering Items
-
-```python
-original = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-filtered = []
-
-for num in original:
-    if num % 2 == 0:  # Keep only even numbers
-        filtered.append(num)
-
-print(filtered)  # [2, 4, 6, 8, 10]
-
-# Alternatively, using list comprehension
-filtered = [num for num in original if num % 2 == 0]
-```
-
-#### Pattern 4: Aggregating Values
-
-```python
-expenses = [120.50, 35.75, 240.00, 55.25, 100.00]
+```python {output=auto}
 total = 0
+for price in [4.5, 10.0, 2.25]:
+    total += price
+print("total:", total)
 
-for expense in expenses:
-    total += expense
+for index, name in enumerate(["ann", "bob", "cy"], start=1):
+    print(index, name)
 
-print(f"Total expenses: ${total:.2f}")
+names = ["ann", "bob", "cy"]
+scores = [90, 72, 85]
+for name, score in zip(names, scores):
+    print(f"{name}: {score}")
 
-# Alternatively, using sum()
-total = sum(expenses)
+for number in range(10, 0, -3):               # start, stop (not included), step
+    print(number, end=" ")
+print()
+
+attempts = 0
+balance = 100
+while balance < 160:                          # unknown number of rounds
+    balance = balance * 1.2
+    attempts += 1
+print("rounds:", attempts, "balance:", round(balance, 2))
+
+squares = [n * n for n in range(1, 8) if n % 2 == 1]
+lengths = {name: len(name) for name in names}
+print(squares, lengths)
 ```
 
-#### Pattern 5: Nested Loop for Combinations
-
-```python
-fruits = ["apple", "banana", "cherry"]
-colors = ["red", "green", "blue"]
-
-combinations = []
-for fruit in fruits:
-    for color in colors:
-        combinations.append((fruit, color))
-
-print(combinations)
-# [('apple', 'red'), ('apple', 'green'), ('apple', 'blue'),
-#  ('banana', 'red'), ('banana', 'green'), ('banana', 'blue'),
-#  ('cherry', 'red'), ('cherry', 'green'), ('cherry', 'blue')]
-
-# Alternatively, using list comprehension
-combinations = [(fruit, color) for fruit in fruits for color in colors]
+```text {filename="Output"}
+total: 16.75
+1 ann
+2 bob
+3 cy
+ann: 90
+bob: 72
+cy: 85
+10 7 4 1 
+rounds: 3 balance: 172.8
+[1, 9, 25, 49] {'ann': 3, 'bob': 3, 'cy': 2}
 ```
 
-## Exercises
+Nested loops multiply the work. For each outer item, the whole inner loop runs again:
 
-**Exercise 1:** Write a program that prints the multiplication table for a given number. For example, if the number is 5, it should print:
-```
-5 x 1 = 5
-5 x 2 = 10
-...
-5 x 10 = 50
-```
-
-**Exercise 2:** Create a program that generates a list of all even numbers between 1 and 100 using a loop. Then create the same list using a list comprehension.
-
-**Exercise 3:** Write a program that asks the user for a number and then prints all the factors of that number. A factor is a number that divides the given number without a remainder.
-
-**Exercise 4:** Create a nested loop to generate a "pyramid" pattern like this:
-```
-*
-**
-***
-****
-*****
+```python {output=auto}
+users = ["ann", "bob", "cy"]
+pairs = []
+steps = 0
+for first in users:
+    for second in users:
+        steps += 1
+        if first < second:
+            pairs.append((first, second))
+print(pairs)
+print("inner steps:", steps)          # 3 * 3 = 9: it grows as n * n
 ```
 
-**Hint for Exercise 1:** Use a for loop with the range function to iterate from 1 to 10, and in each iteration, multiply the given number by the current loop variable.
-
-```python
-# Exercise 1 solution outline
-num = 5
-for i in range(1, 11):
-    result = num * i
-    print(f"{num} x {i} = {result}")
+```text {filename="Output"}
+[('ann', 'bob'), ('ann', 'cy'), ('bob', 'cy')]
+inner steps: 9
 ```
 
-In the next section, we'll explore break and continue statements in more detail, learn about the pass statement, and introduce exception handling basics.
+{{< part "ops" "Loops in real programs" >}}
+
+- **Infinite loops.** `while True:` is normal when there is a `break` inside. A `while` with a condition that never changes stops the whole program, so always know what ends the loop. For network or job loops, add a **maximum number of attempts** and a **time-out**.
+- **Do not change a list while you loop over it.** Removing items skips elements. Build a new list (`[x for x in items if keep(x)]`), or loop over a copy.
+- **Cost grows with nesting.** One loop over `n` items does `n` steps. A loop inside a loop does `n × n`. For 10,000 items that is 100 million steps. Often a `set` or `dict` lookup replaces the inner loop.
+- **Large data.** Do not load a million lines into a list if you only need one at a time. Loop over the **file object** (`for line in file:`) or use a generator, so memory stays small.
+- **Use the right tool.** `sum(...)`, `max(...)`, `any(...)` and `all(...)` replace many manual loops and are clearer. Do not write `for i in range(len(items)):` when `for item in items:` or `enumerate` works.
+- **Comprehensions for clarity, not for cleverness.** If a comprehension needs more than one condition and a nested loop, write a normal loop.
+
+| Symptom | Likely cause | First action |
+|---|---|---|
+| The program never finishes | A `while` condition that never becomes false | Print the loop variable, add a limit |
+| Items are skipped when removing | The list changed during iteration | Build a new list instead |
+| A job is slow with large input | A loop inside a loop | Replace the inner loop with a `set` or `dict` |
+
+{{< part "impact" "What you can do now" >}}
+
+- Choose between `for` and `while`, and use `range`, `enumerate`, `zip` and comprehensions.
+- Recognise when nested loops will be slow, and when a loop can run out of control.
+- Process large data one item at a time.
+
+{{< callout type="exercise" title="Exercise: Paginate items" >}}
+Write `paginate(items, page_size)` that returns a list of pages, where each page is a list of at most `page_size` items. For example, 7 items with a page size of 3 give pages of 3, 3 and 1 items. Raise `ValueError` if `page_size` is less than 1. Use a loop with `range(start, stop, step)`.
+{{< /callout >}}
+
+<details>
+<summary>Show a solution</summary>
+
+```python {check=true}
+def paginate(items: list, page_size: int) -> list[list]:
+    if page_size < 1:
+        raise ValueError("page_size must be at least 1")
+    pages = []
+    for start in range(0, len(items), page_size):
+        pages.append(items[start:start + page_size])
+    return pages
+
+assert paginate([1, 2, 3, 4, 5, 6, 7], 3) == [[1, 2, 3], [4, 5, 6], [7]]
+assert paginate([], 5) == []
+assert paginate(["a"], 10) == [["a"]]
+assert [len(p) for p in paginate(list(range(100)), 25)] == [25, 25, 25, 25]
+try:
+    paginate([1], 0)
+except ValueError:
+    print("bad page size rejected")
+else:
+    raise AssertionError("expected ValueError")
+```
+
+</details>
+
+{{< quiz id="loop1" q="When do you choose a while loop over a for loop?" options="When you do not know in advance how many repeats are needed|When you have a list|When you want faster code" answer="0" explain="A while loop repeats until a condition changes, so it fits an unknown number of repeats." >}}
+
+**Further reading**
+
+- [Python Tutorial: for statements](https://docs.python.org/3/tutorial/controlflow.html#for-statements)
+- [Python Tutorial: Looping techniques](https://docs.python.org/3/tutorial/datastructures.html#looping-techniques)
+- [Python Library: itertools](https://docs.python.org/3/library/itertools.html)

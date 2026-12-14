@@ -1,5 +1,6 @@
 import { createStore, pickBackend } from './lib/store.js';
 import { initConsent } from './consent.js';
+import { initMermaid } from './mermaid.js';
 import { initProgress } from './progress.js';
 import { initSearchDialog, initSearchPage } from './search-ui.js';
 import { initCopy, initExpandAll, initNav, initPostFilter, initScrollSpy, initTheme } from './ui.js';
@@ -17,6 +18,7 @@ const boot = () => {
   initExpandAll();
   initPostFilter();
   initProgress(store);
+  initMermaid();
   initSearchDialog(indexUrl);
   initSearchPage(indexUrl);
 };

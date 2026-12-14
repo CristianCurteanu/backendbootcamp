@@ -31,6 +31,12 @@ print(verify(body, signature))
 print(verify(body + b" ", signature))
 ```
 
+```text {filename="Output"}
+a867f563f36a0094b25853fdef783ecf6cad65d0aea97278d74809522aaf444f
+True
+False
+```
+
 - `hmac.new(key, message, digestmod)` creates the signature.
 - The sender computes it and sends it in a header. The receiver computes it again and compares.
 - `compare_digest` takes the same time whatever the input.
@@ -46,6 +52,10 @@ print(verify(body + b" ", signature))
 import hmac
 
 print(hmac.compare_digest("abc", "abc"), hmac.compare_digest(b"abc", b"abd"))
+```
+
+```text {filename="Output"}
+True False
 ```
 
 {{< part "impact" "What you can do now" >}}

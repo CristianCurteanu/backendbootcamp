@@ -1,531 +1,210 @@
 ---
-title: 'Encapsulation in Python'
-linkTitle: 'Encapsulation in Python'
+title: "Encapsulation"
+linkTitle: "Encapsulation"
+description: "Learn how to hide internal details behind a small public interface, use naming conventions and properties to protect data, and keep object invariants safe."
 weight: 6
 ---
 
-Encapsulation is one of the four fundamental principles of object-oriented programming (OOP), alongside inheritance, polymorphism, and abstraction. It refers to the bundling of data (attributes) and methods (functions) that operate on the data into a single unit (a class), and restricting access to some of the object's components.
+{{< part "concept" "Why encapsulation" >}}
 
-## Understanding Encapsulation
+**Encapsulation** means that an object **keeps its internal data private and offers a small, safe public interface**. Users of the class call methods and do not reach into its fields. This gives you two things:
+- **Protection.** The class can guarantee its rules (the balance is never negative), because nobody can set the balance to anything they like.
+- **Freedom to change.** You can change how the data is stored inside, and the code that uses the class keeps working, because it only knew the public interface.
 
-At its core, encapsulation serves two main purposes:
+Python does not have `private` and `public` keywords. It uses **conventions**, and a little help from the language:
+- A name with **one leading underscore** (`_balance`) means "internal, do not touch". Nothing stops you, but everyone agrees.
+- A name with **two leading underscores** (`__secret`) is **name-mangled**: Python renames it to `_ClassName__secret`, to avoid clashes with names in subclasses. It is not real security.
+- A **property** exposes an attribute for reading, and can **validate on writing**. Without a setter it is **read-only**.
+- **Immutable objects** (a frozen dataclass, a tuple) cannot be changed at all after creation.
 
-1. **Bundling related data and methods together**: This creates a coherent, self-contained unit that's easier to understand and use.
-2. **Restricting access to certain components**: This prevents external code from directly modifying an object's internal state in potentially harmful ways.
+"We are all consenting adults": the conventions trust the programmer, and the language does not lock the door.
 
-Encapsulation can be thought of as creating a protective wrapper around your data to ensure it's only accessed or modified in controlled ways.
+{{< part "code" "Hide the data, expose the rules" >}}
 
-```python
-# Example of a simple encapsulated class
-class BankAccount:
-    def __init__(self, account_number, balance):
-        self._account_number = account_number  # Protected attribute
-        self._balance = balance  # Protected attribute
-    
-    # Public methods to access and modify data in controlled ways
-    def get_balance(self):
+```python {output=auto}
+class Account:
+    def __init__(self, owner: str, balance: float = 0.0) -> None:
+        self._owner = owner
+        self._balance = 0.0
+        self.deposit(balance)
+
+    @property
+    def balance(self) -> float:                       # read-only: there is no setter
         return self._balance
-    
-    def deposit(self, amount):
-        if amount > 0:
-            self._balance += amount
-            return True
-        return False
-    
-    def withdraw(self, amount):
-        if 0 < amount <= self._balance:
-            self._balance -= amount
-            return True
-        return False
-```
 
-In this example, the `BankAccount` class encapsulates data (account number and balance) and provides methods that safely interact with this data. External code can't directly modify the balance, ensuring that deposits and withdrawals follow the business rules (positive deposits, no overdrafts).
+    def deposit(self, amount: float) -> None:
+        if amount < 0:
+            raise ValueError("deposit must not be negative")
+        self._balance += amount
 
-## Access Modifiers in Python
+    def withdraw(self, amount: float) -> None:
+        if amount > self._balance:
+            raise ValueError("insufficient funds")
+        self._balance -= amount
 
-Unlike languages like Java or C++, Python doesn't have strict access modifiers (like `private`, `protected`, `public`). Instead, it follows a convention-based approach:
+account = Account("Ada", 100)
+account.withdraw(30)
+print(account.balance)
 
-1. **Public Members**: Attributes and methods that are accessible from outside the class. They have no special naming convention.
+try:
+    account.balance = 1_000_000                       # the public interface refuses this
+except AttributeError as error:
+    print("AttributeError:", error)
 
-2. **Protected Members**: Attributes and methods that shouldn't be accessed from outside the class, but can be accessed by subclasses. They are prefixed with a single underscore (`_`).
+account._balance = 5                                  # the convention is only a request, not a lock
+print(account.balance)
 
-3. **Private Members**: Attributes and methods that shouldn't be accessed from outside the class or by subclasses. They are prefixed with a double underscore (`__`).
-
-```python
-class Employee:
-    def __init__(self, name, salary, employee_id):
-        self.name = name               # Public attribute
-        self._salary = salary          # Protected attribute
-        self.__employee_id = employee_id  # Private attribute
-    
-    def get_id(self):                  # Public method
-        return self.__employee_id
-    
-    def _calculate_bonus(self):        # Protected method
-        return self._salary * 0.1
-    
-    def __update_internal_data(self):  # Private method
-        # Some internal implementation
-        pass
-```
-
-**Important:**
-Python's private attributes are implemented using name mangling. The interpreter changes the name of the attribute to `_ClassName__attribute_name`. This means private attributes are still accessible if you know the mangled name, but this approach discourages direct access.
-
-```python
-employee = Employee("John Doe", 50000, "E12345")
-
-# Accessing attributes
-print(employee.name)              # Works: Public attribute
-print(employee._salary)           # Works, but not recommended: Protected attribute
-# print(employee.__employee_id)   # Error: Private attribute is not directly accessible
-
-# Name mangling allows access, but strongly discouraged
-print(employee._Employee__employee_id)  # Works, but very bad practice
-```
-
-## Getters and Setters in Python
-
-Getters and setters are methods that provide controlled access to attributes. They allow you to:
-
-1. Validate data before assigning it to an attribute
-2. Compute derived attributes on-the-fly
-3. Enforce encapsulation rules
-4. Change implementation details without affecting the public interface
-
-```python
-class Person:
-    def __init__(self, name, age):
-        self._name = name
-        self._age = age
-    
-    # Getter for name
-    def get_name(self):
-        return self._name
-    
-    # Setter for name
-    def set_name(self, name):
-        if isinstance(name, str) and name:
-            self._name = name
-        else:
-            raise ValueError("Name must be a non-empty string")
-    
-    # Getter for age
-    def get_age(self):
-        return self._age
-    
-    # Setter for age with validation
-    def set_age(self, age):
-        if isinstance(age, int) and 0 <= age <= 120:
-            self._age = age
-        else:
-            raise ValueError("Age must be an integer between 0 and 120")
-```
-
-## Properties in Python
-
-Python provides a more elegant way to implement getters and setters using the `@property` decorator and its corresponding setter, which allows you to access the methods as if they were attributes:
-
-```python
-class Person:
-    def __init__(self, name, age):
-        self._name = name
-        self._age = age
-    
-    # Property for name
-    @property
-    def name(self):
-        """Get the person's name."""
-        return self._name
-    
-    @name.setter
-    def name(self, value):
-        """Set the person's name with validation."""
-        if isinstance(value, str) and value:
-            self._name = value
-        else:
-            raise ValueError("Name must be a non-empty string")
-    
-    # Property for age
-    @property
-    def age(self):
-        """Get the person's age."""
-        return self._age
-    
-    @age.setter
-    def age(self, value):
-        """Set the person's age with validation."""
-        if isinstance(value, int) and 0 <= value <= 120:
-            self._age = value
-        else:
-            raise ValueError("Age must be an integer between 0 and 120")
-    
-    # Read-only property (no setter)
-    @property
-    def is_adult(self):
-        """Check if the person is an adult."""
-        return self._age >= 18
-```
-
-With properties, you can use a more natural syntax while still enforcing encapsulation:
-
-```python
-person = Person("Alice", 30)
-
-# Using properties like attributes (but they're methods)
-print(person.name)      # Uses the @property getter
-person.name = "Alicia"  # Uses the @name.setter
-
-print(person.age)       # Uses the @property getter
-person.age = 31         # Uses the @age.setter
-
-print(person.is_adult)  # Uses the @property getter (read-only)
-# person.is_adult = False  # Error: can't set attribute (no setter defined)
-```
-
-**Note:**
-Properties provide a clean way to implement encapsulation without changing how client code interacts with your classes. They're especially useful when you start with simple public attributes and later need to add validation or computation.
-
-## Data Encapsulation with Immutable Objects
-
-Another form of encapsulation in Python is creating immutable objects—objects whose state cannot be modified after creation. This is a strong form of encapsulation because it guarantees that an object's state remains consistent throughout its lifetime.
-
-```python
-class ImmutablePoint:
-    def __init__(self, x, y):
-        self.__x = x
-        self.__y = y
-    
-    @property
-    def x(self):
-        return self.__x
-    
-    @property
-    def y(self):
-        return self.__y
-    
-    # Instead of modifying, create a new instance
-    def move(self, dx, dy):
-        return ImmutablePoint(self.__x + dx, self.__y + dy)
-    
-    def __str__(self):
-        return f"Point({self.__x}, {self.__y})"
-```
-
-In this example, `ImmutablePoint` provides read-only properties for `x` and `y`, and operations like `move()` return a new instance rather than modifying the existing one.
-
-## Practical Example: Library Management System
-
-Let's see encapsulation in action with a more complex example of a library management system:
-
-```python
-class Book:
-    def __init__(self, title, author, isbn, available=True):
-        self.__title = title
-        self.__author = author
-        self.__isbn = isbn
-        self.__available = available
-        self.__borrower = None
-    
-    @property
-    def title(self):
-        return self.__title
-    
-    @property
-    def author(self):
-        return self.__author
-    
-    @property
-    def isbn(self):
-        return self.__isbn
-    
-    @property
-    def is_available(self):
-        return self.__available
-    
-    @property
-    def borrower(self):
-        return self.__borrower
-    
-    def borrow(self, patron_id):
-        """Attempt to borrow this book."""
-        if self.__available:
-            self.__available = False
-            self.__borrower = patron_id
-            return True
-        return False
-    
-    def return_book(self):
-        """Return this book to the library."""
-        self.__available = True
-        self.__borrower = None
-
-
-class Library:
-    def __init__(self, name):
-        self.__name = name
-        self.__books = {}  # ISBN -> Book mapping
-        self.__patrons = set()  # Set of registered patron IDs
-    
-    @property
-    def name(self):
-        return self.__name
-    
-    @property
-    def book_count(self):
-        return len(self.__books)
-    
-    @property
-    def patron_count(self):
-        return len(self.__patrons)
-    
-    def add_book(self, book):
-        """Add a book to the library collection."""
-        if not isinstance(book, Book):
-            raise TypeError("Can only add Book objects to the library")
-        self.__books[book.isbn] = book
-    
-    def register_patron(self, patron_id):
-        """Register a new patron."""
-        self.__patrons.add(patron_id)
-    
-    def borrow_book(self, isbn, patron_id):
-        """
-        Process a book borrowing request.
-        
-        Returns:
-            - True if successful
-            - False if book is unavailable
-            - None if book or patron doesn't exist
-        """
-        if isbn not in self.__books:
-            return None
-        
-        if patron_id not in self.__patrons:
-            return None
-        
-        return self.__books[isbn].borrow(patron_id)
-    
-    def return_book(self, isbn):
-        """Process a book return."""
-        if isbn in self.__books:
-            self.__books[isbn].return_book()
-            return True
-        return False
-    
-    def get_available_books(self):
-        """Get a list of available books."""
-        return [book for book in self.__books.values() if book.is_available]
-    
-    def get_borrowed_books(self):
-        """Get a list of borrowed books."""
-        return [book for book in self.__books.values() if not book.is_available]
-
-
-# Using the library system
-def main():
-    # Create a library
-    central_library = Library("Central City Library")
-    
-    # Add books
-    book1 = Book("Python Programming", "John Smith", "978-1-123456-78-9")
-    book2 = Book("Data Structures", "Jane Doe", "978-1-234567-89-0")
-    central_library.add_book(book1)
-    central_library.add_book(book2)
-    
-    # Register patrons
-    central_library.register_patron("P001")
-    central_library.register_patron("P002")
-    
-    # Borrow books
-    success = central_library.borrow_book("978-1-123456-78-9", "P001")
-    print(f"Borrowing result: {success}")
-    
-    # Check status
-    available_books = central_library.get_available_books()
-    borrowed_books = central_library.get_borrowed_books()
-    
-    print("\nAvailable Books:")
-    for book in available_books:
-        print(f"- {book.title} by {book.author}")
-    
-    print("\nBorrowed Books:")
-    for book in borrowed_books:
-        print(f"- {book.title} by {book.author}, borrowed by {book.borrower}")
-    
-    # Return a book
-    central_library.return_book("978-1-123456-78-9")
-    print("\nAfter return, available books:")
-    for book in central_library.get_available_books():
-        print(f"- {book.title} by {book.author}")
-
-
-if __name__ == "__main__":
-    main()
-```
-
-In this example:
-- The `Book` class encapsulates book details and the borrowing state
-- The `Library` class encapsulates the collection of books and patron information
-- Both classes use private attributes (with double underscores) to protect their internal state
-- Public methods provide controlled ways to interact with these classes
-- Properties provide read-only access to certain attributes
-
-## Benefits of Encapsulation
-
-1. **Data Protection**: Prevents accidental or unauthorized changes to important data
-
-2. **Flexibility**: Implementation details can be changed without affecting code that uses the class
-
-3. **Maintainability**: Clean interfaces make code easier to understand and maintain
-
-4. **Data Validation**: Ensures that data remains in a valid state
-
-5. **Information Hiding**: Simplifies the user's view of the object by hiding complex implementation details
-
-## Common Encapsulation Patterns
-
-### 1. Private Implementation, Public Interface
-
-```python
-class SortedList:
+class Vault:
     def __init__(self):
-        self.__items = []  # Private implementation
-    
-    # Public interface
-    def add(self, item):
-        self.__items.append(item)
-        self.__items.sort()
-    
-    def get_items(self):
-        return list(self.__items)  # Return a copy to prevent modification
-    
-    def __len__(self):
-        return len(self.__items)
+        self.__code = 1234                            # name mangling
+
+print(hasattr(Vault(), "__code"), "_Vault__code" in vars(Vault()))
 ```
 
-### 2. Computed/Derived Properties
-
-```python
-class Rectangle:
-    def __init__(self, width, height):
-        self.__width = width
-        self.__height = height
-    
-    @property
-    def width(self):
-        return self.__width
-    
-    @width.setter
-    def width(self, value):
-        if value > 0:
-            self.__width = value
-        else:
-            raise ValueError("Width must be positive")
-    
-    @property
-    def height(self):
-        return self.__height
-    
-    @height.setter
-    def height(self, value):
-        if value > 0:
-            self.__height = value
-        else:
-            raise ValueError("Height must be positive")
-    
-    # Computed property
-    @property
-    def area(self):
-        return self.__width * self.__height
-    
-    @property
-    def perimeter(self):
-        return 2 * (self.__width + self.__height)
+```text {filename="Output"}
+70.0
+AttributeError: property 'balance' of 'Account' object has no setter
+5
+False True
 ```
 
-### 3. State Management
+A property can also **validate on assignment**, and a frozen dataclass cannot change at all:
 
-```python
-class TrafficLight:
-    def __init__(self):
-        self.__states = ["red", "yellow", "green"]
-        self.__current_state_index = 0
-    
+```python {output=auto}
+from dataclasses import FrozenInstanceError, dataclass
+
+class Temperature:
+    def __init__(self, celsius: float) -> None:
+        self.celsius = celsius                        # goes through the setter below
+
     @property
-    def current_state(self):
-        return self.__states[self.__current_state_index]
-    
-    def change_state(self):
-        self.__current_state_index = (self.__current_state_index + 1) % len(self.__states)
-        return self.current_state
+    def celsius(self) -> float:
+        return self._celsius
+
+    @celsius.setter
+    def celsius(self, value: float) -> None:
+        if value < -273.15:
+            raise ValueError("below absolute zero")
+        self._celsius = value
+
+    @property
+    def fahrenheit(self) -> float:                    # a derived value
+        return self._celsius * 9 / 5 + 32
+
+t = Temperature(100)
+print(t.fahrenheit)
+t.celsius = 0
+print(t.fahrenheit)
+try:
+    t.celsius = -300
+except ValueError as error:
+    print("ValueError:", error)
+
+@dataclass(frozen=True)
+class Point:
+    x: int
+    y: int
+
+p = Point(1, 2)
+try:
+    p.x = 5
+except FrozenInstanceError:
+    print("frozen: cannot change x")
+print({p: "can be a dictionary key"})
 ```
 
-## Common Pitfalls and Best Practices
-
-## Pitfalls
-
-1. **Overusing Private Attributes**: While encapsulation is important, making everything private can create unnecessary complexity. Use private attributes only when needed.
-
-2. **Exposing Implementation Details**: If you expose too many details about how a class works internally, it becomes harder to change the implementation later.
-
-3. **Inconsistent Access Patterns**: Mixing direct attribute access, getters/setters, and properties can make code confusing. Try to be consistent.
-
-4. **Forgetting Documentation**: Well-encapsulated code still needs good documentation to explain what methods do, especially if the implementation is hidden.
-
-## Best Practices
-
-1. **Design for Public Consumption**: Think about how your class will be used by others before deciding what to make public or private.
-
-2. **Use Properties for Attribute Access Control**: Properties provide a clean way to maintain encapsulation without cluttering your class with getter/setter methods.
-
-3. **Start Simple**: Begin with simple public attributes. If you later need validation or computed values, you can convert to properties without changing how the class is used.
-
-4. **Return Copies of Mutable Objects**: When returning a reference to a mutable internal object (like a list), return a copy to prevent external modification.
-
-```python
-class Customer:
-    def __init__(self, name):
-        self.__name = name
-        self.__orders = []
-    
-    @property
-    def name(self):
-        return self.__name
-    
-    def add_order(self, order):
-        self.__orders.append(order)
-    
-    @property
-    def orders(self):
-        return list(self.__orders)  # Return a copy, not the original list
+```text {filename="Output"}
+212.0
+32.0
+ValueError: below absolute zero
+frozen: cannot change x
+{Point(x=1, y=2): 'can be a dictionary key'}
 ```
 
-5. **Document Access Levels**: Use docstrings to clarify which attributes and methods are part of the public interface and which are internal implementation details.
+{{< part "ops" "Encapsulation in real systems" >}}
 
-## Exercises
+- **Make the public interface small.** Every public method and attribute is a promise. The smaller it is, the more freedom you keep. Start private (`_name`), and make something public only when needed.
+- **Do not write getters and setters for everything.** In Python, start with a plain attribute. If you later need validation or a calculation, change it into a property. The code that uses `obj.x` does not change. This is a major reason why plain attributes are fine at first.
+- **Protect invariants.** Validate in the constructor and in every setter or method that changes the data. A class that allows an invalid state somewhere will have that state in production.
+- **Return copies or immutable views of internal collections.** If `get_items()` returns the internal list, the caller can change it. Return `tuple(self._items)` or a copy.
+- **Immutable objects are the safest to share,** in threads and between functions. Use `frozen=True`, tuples and `frozenset` for values that should not change, such as configuration, money amounts and keys.
+- **Underscore is not security.** Anyone can read `_balance` or `_Vault__code`. Do not use encapsulation to protect secrets. Secrets belong in a secrets manager, and checks for permission belong on the server.
+- **Do not log or print private data by accident.** A default `__repr__` of a dataclass shows all fields, including tokens. Use `field(repr=False)` for secrets.
+- **Tests should use the public interface.** If a test needs `_balance`, the class probably lacks a method that the test is really asking for.
+- **Document the interface.** Write what each public method does and raises. The leading underscore means: "not documented, may change without notice".
 
-**Exercise 1:** Create a `BankAccount` class with private attributes for account number, holder name, and balance. Include methods for deposit, withdrawal, and checking the balance. Ensure that the account number can't be changed after creation, and the balance can only be modified through deposits and withdrawals.
+| Symptom | Likely cause | First action |
+|---|---|---|
+| `AttributeError: property 'x' of 'Y' object has no setter` | A read-only property | Use the method that changes it, or add a setter with validation |
+| A caller broke an invariant | Direct access to an internal field | Make it private, and add a method that checks the rule |
+| The internal list changed outside | A method returned the internal list | Return a copy or a tuple |
+| A secret appears in logs | A default `__repr__` shows every field | Use `field(repr=False)` |
 
-**Exercise 2:** Enhance the `BankAccount` class by adding properties for `account_number`, `holder_name`, and `balance`. Make `account_number` a read-only property, `holder_name` a property that can be read and modified, and `balance` a read-only property. Add a method to get the account details as a dictionary.
+{{< part "impact" "What you can do now" >}}
 
-**Exercise 3:** Create a `ShoppingCart` class that encapsulates a collection of items and their quantities. The class should have methods to add items, remove items, update quantities, calculate the total price, and clear the cart. Use appropriate encapsulation techniques to ensure the internal representation of the cart can't be directly modified.
+- Hide internal data behind a public interface, with underscore conventions and properties.
+- Validate on assignment, make attributes read-only, and use frozen dataclasses for immutable values.
+- Know that encapsulation protects invariants and not secrets, and return copies of internal collections.
 
-**Hint for Exercise 1:** 
-```python
-class BankAccount:
-    def __init__(self, account_number, holder_name, initial_balance=0):
-        self.__account_number = account_number
-        self.__holder_name = holder_name
-        self.__balance = initial_balance
-        
-    def deposit(self, amount):
-        if amount > 0:
-            self.__balance += amount
-            return True
-        return False
-    
-    # Implement withdrawal and check_balance methods
+{{< callout type="exercise" title="Exercise: A safe shopping basket" >}}
+Write a class `Basket` whose items are stored in a private list. `add(name, quantity)` raises `ValueError` if the quantity is not a positive integer. `items` is a **read-only property** that returns a tuple of `(name, quantity)` pairs (so that the caller cannot change the basket by changing the result). `total_quantity` is a property that adds all quantities. Show that changing the returned tuple, or assigning to `items`, does not change the basket.
+{{< /callout >}}
+
+<details>
+<summary>Show a solution</summary>
+
+```python {check=true}
+class Basket:
+    def __init__(self) -> None:
+        self._items: list[tuple[str, int]] = []
+
+    def add(self, name: str, quantity: int) -> None:
+        if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity < 1:
+            raise ValueError("quantity must be a positive integer")
+        self._items.append((name, quantity))
+
+    @property
+    def items(self) -> tuple[tuple[str, int], ...]:
+        return tuple(self._items)
+
+    @property
+    def total_quantity(self) -> int:
+        return sum(quantity for _, quantity in self._items)
+
+basket = Basket()
+basket.add("pen", 2)
+basket.add("ink", 1)
+assert basket.items == (("pen", 2), ("ink", 1))
+assert basket.total_quantity == 3
+snapshot = basket.items
+try:
+    snapshot[0] = ("x", 1)
+except TypeError:
+    pass
+else:
+    raise AssertionError("the tuple must be immutable")
+try:
+    basket.items = ()
+except AttributeError:
+    pass
+else:
+    raise AssertionError("items must be read-only")
+assert basket.total_quantity == 3
+for bad in (0, -1, 1.5, True):
+    try:
+        basket.add("bad", bad)
+    except ValueError:
+        continue
+    raise AssertionError(f"{bad!r} must be rejected")
+print("basket protected:", basket.items)
 ```
 
-In the next section, we'll explore inheritance in Python, which allows you to create a hierarchy of classes and reuse code from parent classes.
+</details>
+
+{{< quiz id="enc1" q="What does a single leading underscore on a name mean in Python?" options="It is internal by convention, but not enforced|It is truly private|It is a constant" answer="0" explain="Python trusts the programmer. The underscore is a request not to use the name from outside." >}}
+
+**Further reading**
+
+- [Python Tutorial: Private variables](https://docs.python.org/3/tutorial/classes.html#private-variables)
+- [Python Library: property](https://docs.python.org/3/library/functions.html#property)
+- [Python Library: dataclasses, frozen instances](https://docs.python.org/3/library/dataclasses.html#frozen-instances)

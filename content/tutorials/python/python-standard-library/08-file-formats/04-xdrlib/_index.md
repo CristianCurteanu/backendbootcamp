@@ -30,6 +30,12 @@ size = struct.unpack(">I", record[:4])[0]
 print(record[4:4 + size].decode())
 ```
 
+```text {filename="Output"}
+fffffffb00000007 8
+(-5, 7)
+Ana
+```
+
 - `>` means big-endian. `i` is a signed 4-byte integer. `I` is unsigned.
 - XDR strings have a length first. You can build the same with `struct.pack(">I", length)`.
 - You must handle XDR **padding** (4-byte alignment) yourself.

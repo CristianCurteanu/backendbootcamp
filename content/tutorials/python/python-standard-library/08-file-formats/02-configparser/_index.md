@@ -36,6 +36,13 @@ print(config.getboolean("server", "debug"))
 print(config.getint("database", "timeout", fallback=30))
 ```
 
+```text {filename="Output"}
+['server', 'database']
+0.0.0.0 8080
+True
+30
+```
+
 - `getint`, `getfloat` and `getboolean` convert the text. `getboolean` understands `yes`, `no`, `true`, `false`, `1`, `0`.
 - `fallback=` gives a default when the key is missing.
 - Use `config.read("settings.ini", encoding="utf-8")` for a real file.
@@ -54,6 +61,10 @@ config = ConfigParser()
 config.read_string("[server]\nport = 8080\n")
 port = int(os.environ.get("APP_PORT", config.getint("server", "port")))
 print(port)
+```
+
+```text {filename="Output"}
+8080
 ```
 
 {{< part "impact" "What you can do now" >}}

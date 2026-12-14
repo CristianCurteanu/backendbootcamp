@@ -3,7 +3,7 @@ title: Python
 linkTitle: Python
 description: Learn Python for backend work. Start with the fundamentals, then explore the standard library that production code leans on every day.
 lead: The first language on the bootcamp track. Learn the language, then the standard library that backend work leans on every day.
-weight: 1
+weight: 4
 faq:
   - q: Do I need programming experience to start Python Fundamentals?
     a: No. Python Fundamentals assumes no prior programming knowledge. It starts with installing Python and running your first script, then builds up to small projects.

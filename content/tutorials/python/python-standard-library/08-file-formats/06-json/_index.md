@@ -34,6 +34,15 @@ print(text)
 print(json.loads(text)["id"])
 ```
 
+```text {filename="Output"}
+{
+  "created": "2026-11-25T00:00:00+00:00",
+  "id": 7,
+  "total": 19.9
+}
+7
+```
+
 - `dumps` returns text. `dump(obj, file)` writes to a file. `loads` and `load` read.
 - `indent=2` makes it readable. `sort_keys=True` makes the output stable.
 - `default=` is called for types JSON does not know.
@@ -55,6 +64,11 @@ except json.JSONDecodeError as error:
     print(error.msg, "line", error.lineno, "col", error.colno)
 
 print(json.dumps({1: "a", "ok": None}))
+```
+
+```text {filename="Output"}
+Expecting property name enclosed in double quotes line 1 col 10
+{"1": "a", "ok": null}
 ```
 
 {{< part "impact" "What you can do now" >}}

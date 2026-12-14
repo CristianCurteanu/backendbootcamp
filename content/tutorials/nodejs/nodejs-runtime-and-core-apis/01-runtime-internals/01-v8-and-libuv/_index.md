@@ -17,6 +17,18 @@ Most performance and reliability problems in Node.js come from a wrong picture o
 
 So "non-blocking" means **your JavaScript does not wait**. The waiting is done by the kernel or by pool threads, and your callback runs on the main thread when the result is ready. Your own JavaScript is never parallel (except in worker threads, covered later).
 
+V8 runs your JavaScript on one thread, and libuv does the waiting for files, sockets and timers.
+
+```mermaid
+flowchart TD
+  J["JavaScript call stack (V8, one thread)"] -->|"fs.readFile, fetch, setTimeout"| L["libuv"]
+  L --> P["Thread pool: files, DNS, crypto"]
+  L --> E["Kernel async I/O: sockets"]
+  P -->|"callback queued"| Q["Event loop"]
+  E -->|"callback queued"| Q
+  Q --> J
+```
+
 {{< part "code" "Look at the parts, and measure the thread pool" >}}
 
 The first block reads facts from the runtime. The second block shows that the **thread pool** is a real limit: four `pbkdf2` jobs run side by side with a pool of four threads, and one after the other with a pool of one.

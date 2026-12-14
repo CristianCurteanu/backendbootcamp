@@ -20,6 +20,10 @@ Use these rules:
 
 {{< part "code" "Conditions, loops and a custom error" >}}
 
+### Conditions and loops
+
+Ternaries, switch and the loops that Node.js programs use most.
+
 ```js {output=auto}
 const grade = (score) => (score >= 90 ? "A" : score >= 75 ? "B" : "C");
 console.log("conditions:", [95, 80, 10].map(grade).join(""));
@@ -45,6 +49,13 @@ for (const [index, item] of items.entries()) {
 }
 console.log("the keys of an array are index text:", Object.keys(["x", "y"]), "| for...of gives the values instead");
 
+```
+
+### Custom errors and validation
+
+A subclass of Error carries extra detail, and a validator throws it.
+
+```js {cont=true}
 class ValidationError extends Error {
   constructor(field, message, options) {
     super(message, options);
@@ -68,6 +79,13 @@ for (const input of ["42", "-1", "x"]) {
   }
 }
 
+```
+
+### Rethrowing and cleanup
+
+catch can inspect and rethrow, and finally runs whatever happens.
+
+```js {cont=true}
 function load(text) {
   try {
     return JSON.parse(text);

@@ -18,7 +18,21 @@ Two rules matter for correctness:
 - The event named **`"error"` is special.** If you emit `"error"` and **nobody listens**, `emit` **throws** the error, which usually crashes the process. Every emitter that can fail needs an `error` listener.
 - `emit` is **synchronous**. The listeners run before `emit` returns, on the same call stack. A slow listener slows the emitter, and an exception in a listener propagates to the code that called `emit`.
 
+Listeners subscribe to a named event, and emit calls them in order with the arguments.
+
+```mermaid
+flowchart LR
+  A["emitter.on('data', f1)"] --> E(("EventEmitter"))
+  B["emitter.on('data', f2)"] --> E
+  C["emitter.emit('data', 42)"] --> E
+  E -->|"calls in order"| F["f1(42) then f2(42)"]
+```
+
 {{< part "code" "Emit, listen, fail, and wait" >}}
+
+### A class that emits events
+
+An EventEmitter subclass announces progress, and listeners react.
 
 ```js {output=auto}
 import { EventEmitter, once, on } from "node:events";
@@ -50,6 +64,13 @@ await once(job, "done");
 console.log("listeners run in order, synchronously:", seen);
 console.log("once removed itself:", job.listenerCount("done"), "| progress listeners:", job.listenerCount("progress"));
 
+```
+
+### Errors, and the once helper
+
+An error event with no listener throws, and once turns an event into a promise.
+
+```js {cont=true}
 const failing = new Job();
 try {
   failing.emit("error", new Error("nobody is listening"));
@@ -68,6 +89,13 @@ try {
   console.log("once() rejects when 'error' is emitted first:", error.message);
 }
 
+```
+
+### Async iteration, ordering and leaks
+
+on iterates events, listeners run synchronously in order, and forgotten listeners are reported.
+
+```js {cont=true}
 const ticker = new EventEmitter();
 setTimeout(() => { for (const n of [1, 2, 3]) ticker.emit("tick", n); ticker.emit("end"); }, 5);
 const ac = new AbortController();

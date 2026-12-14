@@ -31,6 +31,10 @@ flowchart LR
 
 The server below understands just enough IMAP for `imaplib`: capability, login, select, search, fetch and logout.
 
+### A scripted IMAP server
+
+A small server answers LOGIN, SELECT, SEARCH, FETCH and LOGOUT from an in-memory mailbox.
+
 ```python {output=auto}
 import imaplib
 import socketserver
@@ -81,6 +85,13 @@ class Handler(socketserver.StreamRequestHandler):
 class Server(socketserver.ThreadingTCPServer):
     daemon_threads = True
 
+```
+
+### Read mail with imaplib
+
+The standard client logs in, lists messages and fetches one.
+
+```python {cont=true}
 server = Server(("127.0.0.1", 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 

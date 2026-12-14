@@ -36,6 +36,10 @@ sequenceDiagram
 
 This small FTP server supports login, passive mode and download. `ftplib` is the standard client.
 
+### A scripted FTP server
+
+A small server handles the control commands and sends a file over a second connection.
+
 ```python {output=auto}
 import ftplib
 import socket
@@ -86,6 +90,13 @@ class Handler(socketserver.StreamRequestHandler):
 class Server(socketserver.ThreadingTCPServer):
     daemon_threads = True
 
+```
+
+### Download with ftplib
+
+The standard client logs in and retrieves the file.
+
+```python {cont=true}
 server = Server(("127.0.0.1", 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 

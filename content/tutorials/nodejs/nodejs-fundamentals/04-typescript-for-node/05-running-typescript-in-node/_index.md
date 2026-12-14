@@ -16,6 +16,14 @@ Modern Node.js can do job 2 alone. **Type stripping** (enabled by default in rec
 
 Because Node.js reads the file as written, you also follow its module rules: write the real file extension in imports (`./util.ts`), use `import type` for type-only imports, and keep the module type consistent with `package.json`.
 
+Type checking and running are separate: tsc checks types, and Node strips the type annotations to run the file.
+
+```mermaid
+flowchart LR
+  A["app.ts"] -->|"tsc --noEmit: type check only"| B["Errors or OK"]
+  A -->|"node app.ts: strip types"| C["JavaScript runs"]
+```
+
 {{< part "code" "Run, type-check and understand the limits" >}}
 
 First, a TypeScript file with an ES module import, run by Node.js directly. The program writes two files to a temporary folder and runs them as a terminal would.

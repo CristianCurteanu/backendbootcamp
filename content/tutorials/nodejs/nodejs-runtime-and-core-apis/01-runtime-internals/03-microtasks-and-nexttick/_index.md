@@ -18,6 +18,15 @@ Use cases:
 - `queueMicrotask` and promises: ordinary continuation code.
 - `setImmediate`: yield to the loop so that I/O can run.
 
+After each callback Node drains process.nextTick first, then promise microtasks, before the loop moves on.
+
+```mermaid
+flowchart TD
+  A["A callback finishes"] --> B["Run all process.nextTick callbacks"] --> C["Run all promise microtasks"] --> D{"More queued?"}
+  D -->|yes| B
+  D -->|no| E["Event loop continues to the next callback or phase"]
+```
+
 {{< part "code" "The order of everything, and starvation" >}}
 
 ```js {output=auto}

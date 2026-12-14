@@ -17,7 +17,18 @@ An HTTP service has a small number of rules that matter:
 
 The project is a small **notes API**: create a note, list notes, read, update and delete one, stored in memory. The server is built as a function (`createServer`) that returns an unstarted server, so that a test can start it on a random port.
 
+A request goes through routing and validation to a handler and the store, and the server closes cleanly on SIGTERM.
+
+```mermaid
+flowchart LR
+  C["Client"] --> R["Router: method and path"] --> V["Parse and validate JSON"] --> H["Handler and store"] --> J["JSON response with status"] --> C
+```
+
 {{< part "code" "The server, and a test that talks to it" >}}
+
+### Errors, body reading and validation
+
+A typed HTTP error, a body reader with a size limit, and strict validation of a note.
 
 ```js {output=auto}
 import { createServer as createHttpServer } from "node:http";
@@ -61,6 +72,13 @@ function validateNote(body, { partial = false } = {}) {
   return note;                                    // only whitelisted fields: no mass assignment
 }
 
+```
+
+### The request handler and routes
+
+createServer returns an HTTP server whose handler routes by method and path, with one place for errors.
+
+```js {cont=true}
 export function createServer() {
   const notes = new Map();
   const send = (response, status, body) => {
@@ -105,6 +123,13 @@ export function createServer() {
   });
 }
 
+```
+
+### Start it and test with fetch
+
+The test starts the server on a free port and calls it with fetch.
+
+```js {cont=true}
 // ---- A test that starts the server on a random port and uses fetch ----
 const server = createServer();
 server.listen(0, "127.0.0.1");

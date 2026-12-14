@@ -15,6 +15,10 @@ Two jobs come up again and again around files. First, a program must **react to 
 
 {{< part "code" "Watch a folder, debounce, and use private temporary space" >}}
 
+### Watch a folder and debounce
+
+Events are collected until the folder has been quiet for a moment.
+
 ```js {output=auto}
 import { watch } from "node:fs";
 import { mkdtemp, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
@@ -45,6 +49,13 @@ watcher.close();
 console.log("changed names (a set, so duplicates are merged):", [...names].sort());
 console.log("read the current state instead of trusting the event:", await readFile(join(dir, "inbox.json"), "utf8"));
 
+```
+
+### Hand over files and take a lock
+
+Write under a hidden name and rename, and use exclusive creation as a lock.
+
+```js {cont=true}
 // A safe way to hand over files: write under a hidden temporary name, then rename into the inbox.
 await writeFile(join(dir, ".incoming.tmp"), "complete content");
 await rename(join(dir, ".incoming.tmp"), join(dir, "ready.txt"));
@@ -68,6 +79,13 @@ console.log("second caller does not:", await acquire());
 await rm(lockPath);
 console.log("after release it can be taken again:", await acquire());
 
+```
+
+### Clean up in finally
+
+A helper removes the temporary folder even when the work fails.
+
+```js {cont=true}
 // Cleanup in finally, so the folder is removed even when work fails.
 async function withTempDir(work) {
   const scratch = await mkdtemp(join(tmpdir(), "scratch-"));

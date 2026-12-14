@@ -17,6 +17,14 @@ New code should use **ESM**. You still meet CommonJS in older packages and tools
 
 Node.js decides which system a file uses from, in order: the extension (`.mjs` is ESM, `.cjs` is CommonJS), then the `"type"` field of the nearest `package.json` (`"module"` or `"commonjs"`, which is the default for `.js`). When you mix the two wrongly, you get errors such as `require is not defined in ES module scope`.
 
+Import and export in ES modules are checked before the code runs, while require loads CommonJS modules at run time.
+
+```mermaid
+flowchart LR
+  A["math.mjs: export function add"] -->|"import { add } from ./math.mjs"| B["app.mjs"]
+  C["legacy.cjs: module.exports"] -->|"require('./legacy.cjs')"| D["old-app.cjs"]
+```
+
 {{< part "code" "The same module in both systems" >}}
 
 The block builds a small project in a temporary folder with files of both kinds, runs them, and prints what happens.

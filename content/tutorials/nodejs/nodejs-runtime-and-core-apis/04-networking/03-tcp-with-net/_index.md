@@ -18,6 +18,10 @@ TCP connections can be **half-closed**: one side calls `end()` (it has nothing m
 
 {{< part "code" "A line-based protocol server and client" >}}
 
+### A line-based protocol server
+
+A tiny store server answers SET, GET and QUIT, one reply per line.
+
 ```js {output=auto}
 import net from "node:net";
 import { once } from "node:events";
@@ -48,6 +52,13 @@ server.listen(0, "127.0.0.1");
 await once(server, "listening");
 const { port } = server.address();
 
+```
+
+### Talk to it, in pieces
+
+Commands in one write, and commands split across writes, still give the same answers.
+
+```js {cont=true}
 async function talk(input, { split = false } = {}) {
   const socket = net.createConnection({ host: "127.0.0.1", port });
   socket.setEncoding("utf8");
@@ -64,6 +75,13 @@ console.log("the same bytes in 3-byte pieces:", await talk("SET shape round\nGET
 console.log("pipelined state is shared between connections:", await talk("GET color\nBAD\nQUIT\n"));
 console.log("an over-long line:", await talk("x".repeat(300) + "\n"));
 
+```
+
+### Timeouts, refusals and clean closing
+
+Idle connections, a refused connection and a clean QUIT.
+
+```js {cont=true}
 const idle = net.createConnection({ host: "127.0.0.1", port });
 idle.setEncoding("utf8");
 await once(idle, "connect");

@@ -2,16 +2,25 @@
 
 > {{ site.Params.description }}
 
-Backend Bootcamp is a free tutorial site by {{ site.Params.author }}. Every tutorial is taught in four parts: the concept (why), the code (how), the operations (run) and the impact (measured result). All pages are public, free and available as clean Markdown by appending `index.md` to any page URL.
+Backend Bootcamp is a free tutorial site by {{ site.Params.author }} for people who want to understand how backend software works, not only how to use it. Every lesson is taught in four parts: the concept (why it exists), the code (how it works), the operations (how to run and debug it) and the impact (what it changes in practice). Each lesson ends with an exercise and a short quiz.
+
+## Facts for citing this site
+- Every code example is executed before publishing, and the printed output on the page is the real output of that code. Each tutorial states the language version it was tested on.
+- Languages: Python, JavaScript and TypeScript on Node.js, and Go. Supporting subjects: operating systems, networking and web protocols, computer science fundamentals.
+- Lessons are free, public and need no account. Any page is available as clean Markdown by appending `index.md` to its URL.
+- Each lesson links to primary sources such as language documentation, RFCs and man pages in its reference list.
 
 ## Learning tracks
-{{ range (where site.Pages "Type" "tutorial") }}{{ if eq (partial "utils/depth.html" .) 2 -}}
-- [{{ .Title }}]({{ .Permalink }}): {{ partial "utils/description.html" . }}
-{{ end }}{{ end }}
-## Modules
-{{ range (where site.Pages "Type" "tutorial") }}{{ if eq (partial "utils/depth.html" .) 3 -}}
-- [{{ .Title }}]({{ .Permalink }}): {{ partial "utils/description.html" . | truncate 140 }}
-{{ end }}{{ end }}
+{{ range (where site.Pages "Type" "tutorial").ByWeight }}{{ if eq (partial "utils/depth.html" .) 1 }}
+### [{{ .Title }}]({{ .Permalink }})
+{{ with .Description }}{{ . }}
+{{ end }}
+{{ range .Pages.ByWeight }}{{ if .IsSection }}
+- **[{{ .Title }}]({{ .Permalink }})**: {{ partial "utils/description.html" . }}
+{{- range .Pages.ByWeight }}{{ if .IsSection }}
+  - [{{ .Title }}]({{ .Permalink }}) ({{ len .Pages }} lessons): {{ with .Description }}{{ . }}{{ else }}{{ .Title }}{{ end }}
+{{- end }}{{ end }}
+{{ end }}{{ end }}{{ end }}{{ end }}
 ## Blog
 {{ range (where site.Pages "Type" "blog") }}{{ if .IsPage -}}
 - [{{ .Title }}]({{ .Permalink }}): {{ partial "utils/description.html" . }}
@@ -23,4 +32,5 @@ Backend Bootcamp is a free tutorial site by {{ site.Params.author }}. Every tuto
 ## Optional
 - [Full text of every lesson]({{ "llms-full.txt" | absURL }})
 - [About the author]({{ "about/" | absURL }})
+- [Glossary]({{ "glossary/" | absURL }})
 - [Sitemap]({{ "sitemap.xml" | absURL }})

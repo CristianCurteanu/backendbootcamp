@@ -1,7 +1,7 @@
 ---
 title: "Processes and Concurrency"
 linkTitle: "Processes and Concurrency"
-description: "child_process, worker_threads, cluster, signals and graceful shutdown."
+description: "Run other programs with child_process, use more cores with worker_threads and cluster, and stop servers cleanly on signals."
 weight: 5
 ---
 

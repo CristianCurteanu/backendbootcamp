@@ -19,7 +19,19 @@ Choose by workload:
 - **CPU-bound** and long enough to hurt (tens of milliseconds or more): use a worker.
 - **Different program**, or isolation from crashes needed: use a child process.
 
+A worker thread runs CPU-heavy code on its own thread with its own heap, and talks to the main thread by messages.
+
+```mermaid
+flowchart LR
+  M["Main thread: event loop stays responsive"] -->|"postMessage(task)"| W["Worker thread: CPU-heavy work"]
+  W -->|"postMessage(result)"| M
+```
+
 {{< part "code" "Offload work, share memory, handle errors" >}}
+
+### Busy work and the worker side
+
+The same file is the main program and the worker, chosen by isMainThread.
 
 ```js {output=auto}
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
@@ -54,6 +66,13 @@ if (!isMainThread) {
     worker.once("error", reject);
   });
 
+```
+
+### Keep the main thread free, and share memory
+
+A ticker keeps running while the worker computes, and a shared buffer needs no copy.
+
+```js {cont=true}
   let ticks = 0;
   const heartbeat = setInterval(() => { ticks += 1; }, 10);
   await done(run({ task: "busy", ms: 200 }));
@@ -74,6 +93,13 @@ if (!isMainThread) {
   );
   console.log("4 workers x 25000 atomic increments =", Atomics.load(counter, 0));
 
+```
+
+### Transfer data and handle errors
+
+Transferring a buffer moves ownership, and a worker error reaches the main thread.
+
+```js {cont=true}
   const transferWorker = run({ task: "transfer" });
   const buffer = new ArrayBuffer(1024);
   transferWorker.postMessage(buffer, [buffer]);

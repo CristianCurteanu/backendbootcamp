@@ -19,6 +19,10 @@ The same four steps appear as in any data job:
 
 {{< part "code" "Stream a CSV, count rejects, write the report" >}}
 
+### Parse CSV with quotes
+
+A small parser understands quoted fields that contain commas.
+
 ```js {output=auto}
 import { createReadStream } from "node:fs";
 import { mkdtemp, readFile, rename, writeFile } from "node:fs/promises";
@@ -45,6 +49,13 @@ function parseCsvLine(line) {
   return fields;
 }
 
+```
+
+### Clean rows and build the report
+
+Each row is validated, rejected rows are counted with reasons, and the report is built while streaming.
+
+```js {cont=true}
 function cleanRow(fields, lineNumber) {
   if (fields.length !== 5) return { error: `line ${lineNumber}: expected 5 fields, got ${fields.length}` };
   const [date, region, product, unitsText, priceText] = fields.map((field) => field.trim());
@@ -75,6 +86,13 @@ async function buildReport(path) {
   return { rowsRead: lineNumber - 1, rowsKept: kept, rowsRejected: rejects.length, rejects, byRegion: sorted(byRegion), byProduct: sorted(byProduct) };
 }
 
+```
+
+### Write the report safely
+
+The report is written to a temporary file and renamed, so a crash never leaves a half-written file.
+
+```js {cont=true}
 const dir = await mkdtemp(join(tmpdir(), "sales-"));
 const input = join(dir, "sales.csv");
 await writeFile(input, [

@@ -17,7 +17,22 @@ A Node.js HTTP server works like this:
 
 Three facts that surprise newcomers: header names are lower-case in Node.js, the **body is a stream** that you must read (or the connection can stall), and the server keeps a **connection alive** for several requests unless you tell it otherwise.
 
+The server accepts a connection, parses the request, runs your handler, and writes the response.
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant S as http.createServer
+  C->>S: TCP connect and HTTP request
+  S->>S: parse headers, call handler(req, res)
+  S-->>C: res.writeHead and res.end(body)
+```
+
 {{< part "code" "A server that shows what it received" >}}
+
+### The server and its routes
+
+One handler routes echo, headers and stream requests, and answers 404 for the rest.
 
 ```js {output=auto}
 import http from "node:http";
@@ -66,6 +81,13 @@ const server = http.createServer(async (request, response) => {
 
 server.listen(0, "127.0.0.1");
 await once(server, "listening");
+```
+
+### Call every route
+
+fetch calls each route and prints what came back.
+
+```js {cont=true}
 const base = `http://127.0.0.1:${server.address().port}`;
 
 const echo = await fetch(`${base}/echo`, { method: "POST", headers: { "content-type": "text/plain" }, body: "hello server" });

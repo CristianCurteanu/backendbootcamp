@@ -16,6 +16,15 @@ Backend code needs three patterns:
 
 Together they protect your service **and** the services behind it. A system that retries without limits during an outage creates a **retry storm** that makes recovery impossible.
 
+Promise.all starts work together and fails fast, allSettled waits for everything, and race takes the first to settle.
+
+```mermaid
+flowchart LR
+  S["Start three promises"] --> A["Promise.all: all values, or the first rejection"]
+  S --> B["Promise.allSettled: every outcome"]
+  S --> C["Promise.race: the first to settle"]
+```
+
 {{< part "code" "A worker pool and a retry helper" >}}
 
 ```js {output=auto}

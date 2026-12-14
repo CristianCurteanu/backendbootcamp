@@ -27,6 +27,10 @@ flowchart LR
 
 {{< part "code" "Load, clean, analyse and report" >}}
 
+### Sample data and loading
+
+The data is a CSV string, and load turns it into dictionaries.
+
 ```python {output=auto}
 import csv
 import io
@@ -48,6 +52,13 @@ RAW = """date,region,product,units,price
 def load(text: str) -> list[dict]:
     return list(csv.DictReader(io.StringIO(text, newline="")))
 
+```
+
+### Clean and analyse
+
+clean rejects bad rows with reasons, and analyse computes totals and statistics.
+
+```python {cont=true}
 def clean(rows: list[dict]):
     good, rejected = [], []
     for number, row in enumerate(rows, start=1):
@@ -84,6 +95,13 @@ def analyse(rows: list[dict]) -> dict:
         "best_product": max(by_product.items(), key=lambda item: item[1])[0],
     }
 
+```
+
+### Run the pipeline
+
+The stages run in order, and the rejected rows are reported.
+
+```python {cont=true}
 rows = load(RAW)
 good, rejected = clean(rows)
 report = analyse(good)

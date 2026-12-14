@@ -21,6 +21,13 @@ Between callbacks (and after each phase's callback in modern Node.js), Node.js d
 
 Two consequences matter most. First, a timer is only a **minimum** delay. It runs in the next timers phase **after** the delay has passed, and only when the loop is free. Second, **one long callback stops the whole loop**: no other timer, request or promise continuation can run until it returns.
 
+The event loop cycles through phases, running the callbacks that are ready in each one.
+
+```mermaid
+flowchart LR
+  T["timers"] --> P["pending callbacks"] --> I["idle and prepare"] --> PO["poll: I/O events"] --> C["check: setImmediate"] --> CL["close callbacks"] --> T
+```
+
 {{< part "code" "Order of phases, and a blocked loop" >}}
 
 The order of `setTimeout(fn, 0)` and `setImmediate(fn)` depends on where you call them. From the main module, the order is not fixed. **Inside an I/O callback, `setImmediate` always runs first**, because the loop is in the poll phase and the check phase comes next.

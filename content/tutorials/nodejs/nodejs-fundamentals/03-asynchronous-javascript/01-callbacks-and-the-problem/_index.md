@@ -13,6 +13,13 @@ Node.js uses one convention for callbacks, the **error-first callback**: the fir
 
 Callbacks work for one step. For several steps in order, each callback is placed **inside** the previous one, and the code drifts to the right in a "pyramid" (callback hell). Error handling is repeated at every level, and loops and parallel work are awkward. There is a deeper problem too: with a callback you hand control of your code to someone else, and you trust them to call it **once**, **later**, and with the right arguments. Promises, the next lesson, fix these problems. You still need callbacks, because many Node.js APIs and older libraries use them, and `util.promisify` converts them.
 
+Nested callbacks drift to the right and make errors hard to handle, which is why promises were added.
+
+```mermaid
+flowchart TD
+  A["readFile(a, cb)"] --> B["inside cb: readFile(b, cb)"] --> C["inside cb: readFile(c, cb)"] --> D["Error handling repeated at every level"]
+```
+
 {{< part "code" "Callbacks, their problems, and the bridge to promises" >}}
 
 ```js {output=auto}

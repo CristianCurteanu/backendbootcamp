@@ -37,6 +37,10 @@ sequenceDiagram
 
 This is a small SMTP server that records every command it receives. `smtplib` is the real client from the standard library.
 
+### A scripted SMTP server
+
+A small server that speaks just enough SMTP to receive one message and record the conversation.
+
 ```python {output=auto}
 import smtplib
 import socketserver
@@ -81,6 +85,13 @@ class Handler(socketserver.StreamRequestHandler):
 class Server(socketserver.ThreadingTCPServer):
     daemon_threads = True
 
+```
+
+### Send a message with smtplib
+
+The standard client talks to it, and the recorded dialogue shows each command and reply.
+
+```python {cont=true}
 server = Server(("127.0.0.1", 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 

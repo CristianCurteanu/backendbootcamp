@@ -28,6 +28,10 @@ flowchart LR
 
 {{< part "code" "A tiny WebDAV server and a PROPFIND" >}}
 
+### A tiny WebDAV server
+
+A handler with PROPFIND, PUT, GET and DELETE over an in-memory store.
+
 ```python {output=auto}
 import http.client
 import http.server
@@ -73,6 +77,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args: object) -> None:
         pass
 
+```
+
+### Start it and call it
+
+A helper sends requests, and each WebDAV method is used once.
+
+```python {cont=true}
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)

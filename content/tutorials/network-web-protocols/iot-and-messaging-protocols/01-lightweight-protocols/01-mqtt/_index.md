@@ -29,6 +29,10 @@ flowchart LR
 
 {{< part "code" "Packets and a small broker" >}}
 
+### Variable-length numbers and packet framing
+
+MQTT packets start with a type byte and a length that uses one to four bytes.
+
 ```python {output=auto}
 import socket
 import struct
@@ -58,6 +62,13 @@ def recv_exact(sock: socket.socket, count: int) -> bytes:
         data += chunk
     return data
 
+```
+
+### Build and parse the packet types
+
+Helpers create CONNECT, SUBSCRIBE and PUBLISH packets, and parse a received PUBLISH.
+
+```python {cont=true}
 def read_packet(sock: socket.socket) -> tuple[int, bytes]:
     first = recv_exact(sock, 1)[0]
     length, multiplier = 0, 1
@@ -84,6 +95,13 @@ def parse_publish(first: int, body: bytes) -> tuple[str, bytes]:
     start = 2 + topic_length + (2 if (first >> 1) & 3 else 0)
     return body[2:2 + topic_length].decode(), body[start:]
 
+```
+
+### A minimal broker
+
+The broker keeps a list of subscribers per topic and forwards each publish to them.
+
+```python {cont=true}
 subscribers: dict[str, list[socket.socket]] = {}
 
 def serve_client(conn: socket.socket) -> None:
@@ -109,6 +127,13 @@ def serve_client(conn: socket.socket) -> None:
     except ConnectionError:
         return
 
+```
+
+### Publish and subscribe
+
+Two clients connect: one subscribes, and one publishes a reading.
+
+```python {cont=true}
 listener = socket.socket()
 listener.bind(("127.0.0.1", 0))
 listener.listen()

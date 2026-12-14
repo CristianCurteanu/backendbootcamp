@@ -32,6 +32,10 @@ flowchart LR
 
 The tool is the text in `SOURCE` below. Copy it into a file named `logstat.py` to use it. The rest of the program writes it to a temporary folder, and runs it the way a terminal would, so that you see its real behaviour, including its exit codes.
 
+### The program: parsing and summarising
+
+The tool is stored as a string, beginning with the parser and the summary function.
+
 ```python {output=auto}
 import subprocess
 import sys
@@ -74,6 +78,13 @@ def summarise(lines, level=None, top=3):
     return {"levels": dict(levels), "top": messages.most_common(top), "skipped": skipped}
 
 
+```
+
+### The program: arguments and main
+
+An argparse parser and a main function that returns an exit code.
+
+```python {cont=true}
 def build_parser():
     parser = argparse.ArgumentParser(prog="logstat", description="Summarise a log file.")
     parser.add_argument("file", nargs="?", help="log file (standard input if omitted)")
@@ -114,6 +125,13 @@ if __name__ == "__main__":
     sys.exit(main())
 '''
 
+```
+
+### Run it in a temporary folder
+
+A sample log and a list of cases run the tool as a subprocess.
+
+```python {cont=true}
 LOG = """2025-03-14 12:00:00 INFO started
 2025-03-14 12:00:01 ERROR payment failed
 2025-03-14 12:00:02 ERROR payment failed

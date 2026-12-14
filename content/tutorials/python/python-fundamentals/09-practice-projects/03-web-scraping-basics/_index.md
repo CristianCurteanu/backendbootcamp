@@ -35,6 +35,10 @@ flowchart TD
 
 {{< part "code" "Fetch politely, parse, extract" >}}
 
+### A local test server
+
+A server serves a catalog page, a flaky page and robots.txt, so nothing leaves your machine.
+
 ```python {output=auto}
 import http.server
 import threading
@@ -83,6 +87,13 @@ BASE = f"http://127.0.0.1:{server.server_port}"
 USER_AGENT = "learning-scraper/1.0 (course exercise)"
 pauses = []
 
+```
+
+### Fetch with retries
+
+fetch retries temporary errors with a growing delay.
+
+```python {cont=true}
 def fetch(url, attempts=4, delay=0.5, sleep=pauses.append):
     for attempt in range(1, attempts + 1):
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
@@ -97,6 +108,13 @@ def fetch(url, attempts=4, delay=0.5, sleep=pauses.append):
                 raise
         sleep(delay * 2 ** (attempt - 1))                        # exponential backoff (recorded, not slept, in this demo)
 
+```
+
+### Parse the HTML
+
+An HTMLParser subclass collects product names and prices.
+
+```python {cont=true}
 class ProductParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)                  # turns &amp; into &
@@ -131,6 +149,13 @@ def parse_products(html):
             skipped += 1                                         # count what we cannot read
     return products, skipped
 
+```
+
+### Respect robots.txt and run the scraper
+
+The robots file is checked first, then the pages are fetched and parsed.
+
+```python {cont=true}
 robots = urllib.robotparser.RobotFileParser(BASE + "/robots.txt")
 robots.read()
 print("may fetch /catalog:", robots.can_fetch(USER_AGENT, BASE + "/catalog"))

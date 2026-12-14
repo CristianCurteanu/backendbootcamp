@@ -16,7 +16,19 @@ You connect streams with **`stream.pipeline`** (from `node:stream/promises` for 
 
 `pipeline` also accepts **async generator functions** as steps. A generator that takes a source and yields values is the shortest way to write a transform.
 
+pipeline connects streams, passes errors along, and destroys every stream when one fails.
+
+```mermaid
+flowchart LR
+  R["Readable: file"] --> T1["Transform: parse lines"] --> T2["Transform: gzip"] --> W["Writable: output file"]
+  T1 -.->|"error"| X["pipeline destroys all streams and rejects"]
+```
+
 {{< part "code" "Parse, filter and compress in one chain" >}}
+
+### A line-splitting Transform
+
+A Transform remembers a partial line between chunks.
 
 ```js {output=auto}
 import { Transform, Readable, Writable } from "node:stream";
@@ -47,6 +59,13 @@ class Lines extends Transform {
   }
 }
 
+```
+
+### Build a pipeline with gzip
+
+pipeline joins the stages, compresses the result, and reads it back through the reverse chain.
+
+```js {cont=true}
 // Async generator steps: filter and format.
 async function* onlyErrors(lines) { for await (const line of lines) if (line.startsWith("ERROR")) yield line; }
 async function* toText(lines) { for await (const line of lines) yield line + "\n"; }
@@ -64,6 +83,13 @@ await pipeline(
 );
 console.log("errors recovered:", count, "| first:", first, "| expected:", Math.ceil(5000 / 7));
 
+```
+
+### Simple transforms and failures
+
+The constructor form of Transform, error propagation, and corrupt input.
+
+```js {cont=true}
 // A Transform written with the simple constructor form.
 const upper = new Transform({ transform(chunk, _encoding, callback) { callback(null, chunk.toString().toUpperCase()); } });
 const collected = [];

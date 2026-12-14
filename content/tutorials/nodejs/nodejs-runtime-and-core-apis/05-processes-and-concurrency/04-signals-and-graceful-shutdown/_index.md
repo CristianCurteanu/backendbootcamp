@@ -20,7 +20,25 @@ If your program does not handle `SIGTERM`, Node.js exits at once. Requests that 
 
 Handle each signal **once**. A second Ctrl+C is the operator saying "now", and it should force the exit.
 
+On SIGTERM the server stops accepting connections, finishes in-flight requests, closes resources, and exits.
+
+```mermaid
+sequenceDiagram
+  participant O as Orchestrator
+  participant N as Node.js server
+  O->>N: SIGTERM
+  N->>N: server.close(): stop accepting
+  N->>N: finish in-flight requests
+  N->>N: close database and flush logs
+  N-->>O: exit code 0
+  Note over O,N: SIGKILL follows if the grace period ends first
+```
+
 {{< part "code" "Shut a server down gracefully" >}}
+
+### The server program
+
+A server that counts in-flight requests and shuts down in an orderly way on SIGTERM or SIGINT.
 
 ```js {output=auto}
 import { spawn } from "node:child_process";
@@ -62,6 +80,13 @@ for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => shutdown(
 server.listen(0, "127.0.0.1", () => console.log("listening " + server.address().port));
 `;
 
+```
+
+### Start it and send a request
+
+The demo writes the program to a file, starts it, and starts a slow request.
+
+```js {cont=true}
 const directory = await mkdtemp(join(tmpdir(), "shutdown-"));
 const file = join(directory, "server.mjs");
 await writeFile(file, serverSource);
@@ -83,6 +108,13 @@ child.stdout.on("data", (chunk) => {
   }
 });
 
+```
+
+### Send SIGTERM and watch it finish
+
+The signal arrives while the request runs, and the server completes it before exiting.
+
+```js {cont=true}
 const port = await ready;
 const slow = fetch(`http://127.0.0.1:${port}/slow`);              // a request that is still running when the signal arrives
 await new Promise((resolve) => setTimeout(resolve, 100));

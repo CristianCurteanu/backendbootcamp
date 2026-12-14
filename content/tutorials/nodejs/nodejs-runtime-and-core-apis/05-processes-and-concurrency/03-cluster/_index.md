@@ -19,6 +19,18 @@ Where it fits in the real world:
 - On a **single machine** with no orchestrator, `cluster` (or a process manager such as PM2 or systemd running several copies) uses all cores.
 - In **containers and Kubernetes**, the usual approach is **one process per container** and many containers, and the platform does the load balancing and restarts. Then `cluster` adds little.
 
+The primary process owns the port and hands connections to worker processes, and replaces any that crash.
+
+```mermaid
+flowchart TD
+  C["Clients"] --> P["Primary: owns the listening socket"]
+  P --> W1["Worker 1"]
+  P --> W2["Worker 2"]
+  P --> W3["Worker 3"]
+  W2 -.->|"crash"| P
+  P -.->|"fork replacement"| W2
+```
+
 {{< part "code" "Fork workers and replace a crashed one" >}}
 
 ```js {output=auto}

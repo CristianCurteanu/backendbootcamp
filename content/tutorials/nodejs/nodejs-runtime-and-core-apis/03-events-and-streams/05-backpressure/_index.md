@@ -16,6 +16,19 @@ Streams solve it with a simple signal:
 
 A producer that respects this keeps memory bounded: it **pauses** on `false` and **resumes** on `drain`. `pipeline` and `for await` do this automatically. The classic bug is a loop that calls `write` a million times and ignores the return value: all million chunks sit in memory, and the process dies later, far from the cause.
 
+When the writable buffer is full, write returns false, and the reader pauses until drain.
+
+```mermaid
+sequenceDiagram
+  participant R as Readable (fast)
+  participant W as Writable (slow)
+  R->>W: write(chunk)
+  W-->>R: false (buffer full)
+  R->>R: pause reading
+  W-->>R: drain event
+  R->>W: resume writing
+```
+
 {{< part "code" "See the signal, then obey it" >}}
 
 The destination below is deliberately slow: it takes a few milliseconds per chunk. The program counts how many chunks wait in memory (`buffered`) at the peak, with and without respecting backpressure.

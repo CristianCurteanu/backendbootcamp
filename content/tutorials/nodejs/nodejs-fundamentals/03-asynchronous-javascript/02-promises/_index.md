@@ -21,6 +21,17 @@ Once a promise is fulfilled or rejected it never changes. You react with:
 
 A **chain** replaces the pyramid with a flat list, and one `.catch` at the end handles a failure in any step. Combinators work with many promises at once: `Promise.all` waits for all (and fails fast), `allSettled` waits for all and reports each result, `race` takes the first to settle, and `any` takes the first to succeed.
 
+A promise is pending until it settles to fulfilled or rejected, and then chains continue with then or catch.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Pending
+  Pending --> Fulfilled: resolve(value)
+  Pending --> Rejected: reject(error)
+  Fulfilled --> [*]: then handlers run
+  Rejected --> [*]: catch handlers run
+```
+
 {{< part "code" "Chains, combinators and rejections" >}}
 
 ```js {output=auto}

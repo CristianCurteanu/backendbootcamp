@@ -36,6 +36,7 @@ learning_map:
       - title: "Python"
         description: "Fundamentals and Standard Library"
       - title: "Node.js"
+        folder: "nodejs"
         description: "Runtime, event loop, streams"
       - title: "Go"
         description: "Goroutines, channels, net/http"

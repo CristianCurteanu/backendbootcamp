@@ -19,6 +19,10 @@ A good client call has a **deadline**, checks the **status**, validates the **bo
 
 {{< part "code" "A careful client against a misbehaving service" >}}
 
+### A server with temporary failures
+
+A local server plays an endpoint that works, one that redirects, and one that fails twice.
+
 ```js {output=auto}
 import http from "node:http";
 import { once } from "node:events";
@@ -40,6 +44,13 @@ server.listen(0, "127.0.0.1");
 await once(server, "listening");
 const base = `http://127.0.0.1:${server.address().port}`;
 
+```
+
+### A client with a timeout and status errors
+
+getJson adds a timeout, checks the status, and throws a typed error.
+
+```js {cont=true}
 class HttpStatusError extends Error {
   constructor(response, body) { super(`HTTP ${response.status}`); this.status = response.status; this.body = body; }
 }
@@ -68,6 +79,13 @@ const once1 = await fetch(base + "/ok");
 await once1.text();
 console.log("a body can be read only once:", await once1.text().catch((error) => error.name + ": " + error.message.slice(0, 20)));
 
+```
+
+### Retries and POST
+
+Only temporary failures are retried, and a POST sends a JSON body.
+
+```js {cont=true}
 // Retry only temporary failures, with a short pause.
 async function getWithRetry(path, attempts = 4) {
   for (let attempt = 1; ; attempt += 1) {

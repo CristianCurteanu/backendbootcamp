@@ -1,5 +1,5 @@
 {{- /* Sitemap without placeholder pages, search, and non-HTML outputs. */ -}}
-<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+{{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   {{- range .Site.Pages.ByLastmod.Reverse }}
   {{- if and (not .Params.sitemap.disable) (not .Params.canonical) (not (partial "utils/thin.html" .)) (ne .Type "search") (or .IsHome .IsPage .IsSection) (not (eq .Kind "taxonomy")) }}

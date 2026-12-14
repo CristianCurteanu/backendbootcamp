@@ -157,7 +157,7 @@ menus:
 
 params:
   author: Cristian Curteanu
-  description: Free backend engineering tutorials and developer tools. Python, databases, message queues and system design, taught in four parts - why, how, run, impact.
+  description: Free backend engineering tutorials with tested code in Python, Node.js and Go, plus operating systems, networking and computer science fundamentals.
   tagline: Build the digital backbone.
   ogImage: /images/og-default.png
   twitter: CristiCurteanu

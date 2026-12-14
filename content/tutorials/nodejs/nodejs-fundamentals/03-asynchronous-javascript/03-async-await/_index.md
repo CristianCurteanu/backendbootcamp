@@ -15,7 +15,24 @@ Because `await` turns a rejection into a **throw**, ordinary `try`/`catch`/`fina
 
 The danger is that `await` makes slow code look the same as fast code. Writing `await` for each independent call runs them **one after another**, and adds up the waiting. To run them at the same time, start all of them first, then await the group.
 
+await pauses the async function and gives control back, then resumes with the result or throws the rejection.
+
+```mermaid
+sequenceDiagram
+  participant F as async function
+  participant L as Event loop
+  participant IO as Slow operation
+  F->>IO: start (await)
+  F-->>L: function pauses, others can run
+  IO-->>L: promise settles
+  L->>F: resume with the value, or throw
+```
+
 {{< part "code" "Sequential, parallel and the classic mistakes" >}}
+
+### An async function and its errors
+
+An async function returns a promise, and try and catch handle a rejection.
 
 ```js {output=auto}
 import { setTimeout as sleep } from "node:timers/promises";
@@ -37,6 +54,13 @@ try {
   console.log("finally runs too");
 }
 
+```
+
+### Sequential and concurrent awaits
+
+Awaiting one call after another is sequential, and starting them together is concurrent.
+
+```js {cont=true}
 async function timed(label, work) {
   const start = performance.now();
   const result = await work();
@@ -62,6 +86,13 @@ const started = fetchUser(7);
 await sleep(1);
 console.log("a promise starts when it is created:", await started);
 
+```
+
+### return await, and async iteration
+
+return await keeps the function in the stack trace and in the try block, and for await reads an async generator.
+
+```js {cont=true}
 async function returnAwait(promise) {
   try {
     return await promise;

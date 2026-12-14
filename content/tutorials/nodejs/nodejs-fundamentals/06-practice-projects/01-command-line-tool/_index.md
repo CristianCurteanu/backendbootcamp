@@ -23,6 +23,10 @@ The design rule that makes the tool testable: **keep the logic in plain function
 
 The whole tool is the text in `SOURCE`. The program writes it to a temporary folder and runs it as a terminal would, so you see its real behaviour, including exit codes.
 
+### The program source: parsing and summarising
+
+The tool is written to a file from a template string, starting with the level list, the parser and the summary function.
+
 ```js {output=auto}
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -57,6 +61,13 @@ export async function summarise(lines, { level, top = 3 } = {}) {
   return { levels, top: ranked, skipped };
 }
 
+```
+
+### The command-line entry point
+
+main parses the flags, chooses the input, and returns an exit code.
+
+```js {cont=true}
 const HELP = "usage: logstat [file] [--level LEVEL] [--top N] [--json]\\n";
 
 export async function main(argv, { stdin = process.stdin, stdout = process.stdout, stderr = process.stderr } = {}) {
@@ -104,6 +115,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 }
 `;
 
+```
+
+### Run it in a temporary folder
+
+A sample log and a table of cases run the finished tool as a child process.
+
+```js {cont=true}
 const LOG = `2025-03-14 12:00:00 INFO started
 2025-03-14 12:00:01 ERROR payment failed
 2025-03-14 12:00:02 ERROR payment failed

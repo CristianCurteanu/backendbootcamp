@@ -33,6 +33,10 @@ sequenceDiagram
 
 {{< part "code" "Build, send and parse a CoAP message" >}}
 
+### Encode and parse CoAP messages
+
+CoAP messages have a four-byte header, a token and delta-encoded options.
+
 ```python {output=auto}
 import socket
 import struct
@@ -86,6 +90,13 @@ def parse(data: bytes) -> dict:
     return {"type": ["CON", "NON", "ACK", "RST"][(first >> 4) & 3], "code": f"{code >> 5}.{code & 31:02d}",
             "id": message_id, "token": token.hex(), "path": "/" + "/".join(path), "payload": payload}
 
+```
+
+### A server and a request
+
+A UDP server answers a confirmable GET with an acknowledgment that carries the data.
+
+```python {cont=true}
 request = build(CON, 0x01, 0x1234, b"\x71", [(URI_PATH, b"temp")])          # GET /temp
 print("request :", request.hex(" "))
 print("parsed  :", parse(request))

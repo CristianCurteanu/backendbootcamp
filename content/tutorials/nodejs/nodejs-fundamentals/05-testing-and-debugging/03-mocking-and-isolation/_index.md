@@ -16,7 +16,20 @@ The best way to make code testable is **dependency injection**: pass the collabo
 
 Node.js also ships `mock` in `node:test`: `mock.fn()` creates a recording function, `mock.method(object, "name", impl)` replaces a method temporarily, and `mock.timers` controls `setTimeout`, `setInterval` and `Date` so tests do not wait.
 
+A mock replaces a slow or unsafe dependency, so the test checks your logic and the calls made.
+
+```mermaid
+flowchart LR
+  T["Test"] --> U["Code under test"] --> M["Mock of fetch or database"]
+  M --> U
+  T -->|"assert on result and calls"| M
+```
+
 {{< part "code" "Inject, stub, spy and control time" >}}
+
+### Code written for injection
+
+The clock and the HTTP function are parameters, so tests can replace them.
 
 ```js {output=auto}
 import { test, mock } from "node:test";
@@ -38,6 +51,13 @@ async function fetchWithRetry(url, { fetchFn, attempts = 3, wait }) {
   throw new Error(`failed after ${attempts} attempts`, { cause: lastError });
 }
 
+```
+
+### Test it with fakes
+
+A small check helper runs each case, with fake responses and counted calls.
+
+```js {cont=true}
 const out = [];
 const check = async (name, body) => {
   try { await body(); out.push(`ok   ${name}`); } catch (error) { out.push(`FAIL ${name}: ${error.message}`); }
@@ -71,6 +91,13 @@ await check("replaces a method temporarily", async () => {
   assert.notEqual(clock.now(), 1_700_000_000_000);
 });
 
+```
+
+### Fake timers, and the report
+
+Fake timers advance the clock instantly, and the results are printed together.
+
+```js {cont=true}
 await check("fake timers do not wait", async (t) => {
   mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
   try {

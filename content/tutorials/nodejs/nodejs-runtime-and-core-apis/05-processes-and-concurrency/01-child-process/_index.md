@@ -17,6 +17,15 @@ The functions differ in two ways: how they give you the output, and whether a sh
 
 The most important rule of this lesson: **pass untrusted values as arguments in an array, never inside a command string.** With `execFile` and `spawn` (without `shell: true`) there is no shell, so characters such as `;`, `|`, `$()` and backticks have no special meaning. They are just text.
 
+The parent starts a child process, exchanges data through pipes, and learns the outcome from the exit code.
+
+```mermaid
+flowchart LR
+  P["Parent Node.js process"] -->|"spawn: stdin"| C["Child process"]
+  C -->|"stdout and stderr"| P
+  C -->|"exit code"| P
+```
+
 {{< part "code" "Run, stream, fail, time out" >}}
 
 ```js {output=auto}

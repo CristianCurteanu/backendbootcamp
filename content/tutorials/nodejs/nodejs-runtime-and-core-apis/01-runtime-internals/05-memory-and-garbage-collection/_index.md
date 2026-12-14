@@ -20,6 +20,16 @@ An object is **reachable** if you can get to it from a **root**: global variable
 - **timers** that are never cleared,
 - a global list of "all connections" that forgets to remove closed ones.
 
+Objects start in the young generation, survivors are promoted to the old generation, and each is collected differently.
+
+```mermaid
+flowchart LR
+  N["New object"] --> Y["Young generation: fast, frequent scavenge"]
+  Y -->|"survives twice"| O["Old generation: mark and sweep, less often"]
+  Y -->|"unreachable"| F["Freed"]
+  O -->|"unreachable"| F
+```
+
 {{< part "code" "Watch memory grow, leak, and recover" >}}
 
 This program runs in a child process with `--expose-gc`, so it can force collections and compare numbers fairly. It compares **relative** growth, not absolute megabytes.

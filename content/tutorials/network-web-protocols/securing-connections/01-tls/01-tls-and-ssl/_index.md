@@ -40,6 +40,10 @@ sequenceDiagram
 
 This creates a small private CA and a server certificate with `openssl`, runs a TLS server, and connects to it.
 
+### Create a throw-away certificate authority
+
+OpenSSL commands make a certificate authority and a server certificate in a temporary folder.
+
 ```python {output=auto}
 import socket
 import ssl
@@ -62,6 +66,13 @@ with tempfile.TemporaryDirectory() as folder:
     run("openssl", "x509", "-req", "-in", f"{d}/server.csr", "-CA", f"{d}/ca.pem", "-CAkey", f"{d}/ca.key",
         "-CAcreateserial", "-out", f"{d}/server.pem", "-days", "30", "-extfile", f"{d}/server.ext")
 
+```
+
+### Run a TLS server
+
+This continues inside the function above. The server wraps its socket with the certificate and answers one connection.
+
+```python {cont=true}
     server_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     server_ctx.load_cert_chain(f"{d}/server.pem", f"{d}/server.key")
     server_ctx.set_alpn_protocols(["h2", "http/1.1"])
@@ -81,6 +92,13 @@ with tempfile.TemporaryDirectory() as folder:
     threading.Thread(target=serve, daemon=True).start()
     port = listener.getsockname()[1]
 
+```
+
+### Connect: trusted, untrusted and wrong name
+
+This continues inside the function above. The same server is contacted three ways, to show what verification checks.
+
+```python {cont=true}
     try:                                                        # 1. the default trust store does not know our CA
         with socket.create_connection(("127.0.0.1", port)) as raw:
             ssl.create_default_context().wrap_socket(raw, server_hostname="localhost")

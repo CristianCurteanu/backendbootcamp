@@ -16,7 +16,20 @@ Three tools make long responses safe:
 
 **Server-sent events (SSE)** are a simple standard for a one-way live feed over plain HTTP: the response has `content-type: text/event-stream` and stays open, and each event is a few lines of text ending in a blank line. Browsers reconnect automatically.
 
+A response streams chunk by chunk, an AbortSignal cancels a slow call, and server timeouts protect against stalled clients.
+
+```mermaid
+flowchart LR
+  A["fetch(url, { signal: AbortSignal.timeout(2000) })"] --> B{"Answer within 2 s?"}
+  B -->|yes| C["Read the body as a stream"]
+  B -->|no| D["Aborted: TimeoutError"]
+```
+
 {{< part "code" "An event stream that notices disconnects" >}}
+
+### A streaming server with a limit
+
+The server writes events, notices disconnects, and refuses new streams past a limit.
 
 ```js {output=auto}
 import http from "node:http";
@@ -58,6 +71,13 @@ server.listen(0, "127.0.0.1");
 await once(server, "listening");
 const url = `http://127.0.0.1:${server.address().port}/events`;
 
+```
+
+### Clients that read, leave and compete
+
+One client reads everything, one leaves early, and a third is turned away.
+
+```js {cont=true}
 // A client that reads the whole stream.
 async function readEvents(signal) {
   const response = await fetch(url, { signal });

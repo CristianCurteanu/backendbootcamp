@@ -18,6 +18,14 @@ Node.js made one design choice that shapes everything: **your JavaScript runs on
 
 The result is a runtime that handles thousands of idle or slow connections with little memory, and that is a good fit for services that mostly wait: HTTP APIs, proxies, chat servers, tools that call other services. It is a poor fit for work that keeps the CPU busy for a long time, such as image processing or heavy calculation, because that work blocks the single thread, and every other request waits.
 
+Node.js combines the V8 engine for JavaScript with libuv for input and output, behind built-in modules.
+
+```mermaid
+flowchart TD
+  A["Your JavaScript"] --> B["Node.js built-in modules: fs, http, crypto"] --> C["V8: runs JavaScript"]
+  B --> D["libuv: event loop, thread pool, sockets and files"] --> E["Operating system"]
+```
+
 {{< part "code" "What the runtime tells you about itself" >}}
 
 The first block asks the runtime what it is made of. The second shows non-blocking I/O at work. The third shows the price: a busy loop delays a timer.

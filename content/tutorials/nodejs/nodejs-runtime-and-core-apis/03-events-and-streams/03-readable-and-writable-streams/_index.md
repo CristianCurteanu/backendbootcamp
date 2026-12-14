@@ -19,6 +19,10 @@ A stream carries **Buffers** or strings by default, or any JavaScript values in 
 
 {{< part "code" "Read with async iteration, create your own, handle errors" >}}
 
+### Read a file in chunks, and from iterables
+
+A Readable delivers data piece by piece, and Readable.from turns iterables into streams.
+
 ```js {output=auto}
 import { Readable, Writable } from "node:stream";
 import { createReadStream, createWriteStream } from "node:fs";
@@ -44,6 +48,13 @@ const ids = [];
 for await (const item of objects) ids.push(item.id);
 console.log("object mode:", ids);
 
+```
+
+### Custom readers and writers
+
+A generator-style Readable produces values on demand, and a Writable receives chunks.
+
+```js {cont=true}
 // 3. A custom Readable: generate values on demand.
 function counter(limit) {
   let n = 0;
@@ -66,6 +77,13 @@ sink.end("gamma");
 await once(sink, "finish");
 console.log("custom writable received:", received);
 
+```
+
+### Write files, decode text and handle errors
+
+A write stream flushes on finish, setEncoding avoids split characters, and errors reject the loop.
+
+```js {cont=true}
 // 5. Write to a file with a stream and wait until it is finished and flushed.
 const out = createWriteStream(join(dir, "out.txt"));
 for (let i = 0; i < 3; i += 1) out.write(`row ${i}\n`);

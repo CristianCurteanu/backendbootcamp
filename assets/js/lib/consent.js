@@ -1,9 +1,8 @@
-// Consent state and Google Analytics gating. Nothing from Google Analytics is
-// loaded or set until the visitor opts in.
+// Acceptance record and Google Analytics helpers.
 
 export const CONSENT_KEY = 'bb:consent:v1';
 /** Bump when the privacy policy changes in a way that needs fresh consent. */
-export const CONSENT_VERSION = 1;
+export const CONSENT_VERSION = 2;
 
 export const CONSENT_COOKIE = 'bb_consent';
 

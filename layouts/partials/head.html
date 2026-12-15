@@ -1,8 +1,8 @@
 {{- $title := partial "utils/seo-title.html" . -}}
 {{- $desc := partial "utils/description.html" . -}}
 {{- $thin := partial "utils/thin.html" . -}}
-{{- $img := (.Params.image | default site.Params.ogImage) | absURL -}}
-{{- if .Params.image }}{{ with .Resources.GetMatch .Params.image }}{{ $img = .Permalink }}{{ end }}{{ end -}}
+{{- $img := partial "utils/og-image.html" . -}}
+{{- if .Params.image }}{{ $img = .Params.image | absURL }}{{ with .Resources.GetMatch .Params.image }}{{ $img = .Permalink }}{{ end }}{{ end -}}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $title }}</title>

@@ -1,0 +1,41 @@
+{{- /* Per-page social card: the page title drawn on a branded base image. Returns an absolute URL. */ -}}
+{{- $fallback := site.Params.ogImage | absURL -}}
+{{- $result := $fallback -}}
+{{- $base := resources.Get "images/og-base.png" -}}
+{{- $font := resources.Get "fonts/DejaVuSans-Bold.ttf" -}}
+{{- if and $base $font (not .IsHome) .Title -}}
+  {{- $maxChars := 21 -}}
+  {{- $maxLines := 3 -}}
+  {{- $lines := slice -}}
+  {{- $current := "" -}}
+  {{- range split (.Title | plainify | htmlUnescape) " " -}}
+    {{- if eq $current "" -}}
+      {{- $current = . -}}
+    {{- else if le (len (printf "%s %s" $current .)) $maxChars -}}
+      {{- $current = printf "%s %s" $current . -}}
+    {{- else -}}
+      {{- $lines = $lines | append $current -}}
+      {{- $current = . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $current -}}{{- $lines = $lines | append $current -}}{{- end -}}
+  {{- if gt (len $lines) $maxLines -}}
+    {{- $last := index $lines (sub $maxLines 1) -}}
+    {{- if gt (len $last) (sub $maxChars 1) -}}{{- $last = substr $last 0 (sub $maxChars 1) -}}{{- end -}}
+    {{- $lines = (first (sub $maxLines 1) $lines) | append (printf "%s…" $last) -}}
+  {{- end -}}
+  {{- $size := 68 -}}
+  {{- if eq (len $lines) 1 }}{{ $size = 84 }}{{ else if eq (len $lines) 3 }}{{ $size = 58 }}{{ end -}}
+  {{- $step := add $size 12 -}}
+  {{- $img := $base -}}
+  {{- range $i, $line := $lines -}}
+    {{- $img = $img | images.Filter (images.Text $line (dict "font" $font "color" "#14161a" "size" $size "x" 80 "y" (add 200 (mul $i $step)))) -}}
+  {{- end -}}
+  {{- $label := "" -}}
+  {{- with .Parent }}{{ if and (not .IsHome) .Title }}{{ $label = .Title }}{{ with .Parent }}{{ if and (not .IsHome) .Title }}{{ $label = printf "%s · %s" .Title $label }}{{ end }}{{ end }}{{ end }}{{ end -}}
+  {{- if eq $label "" }}{{ $label = "Free backend engineering tutorials and tools" }}{{ end -}}
+  {{- if gt (len $label) 52 }}{{ $label = printf "%s…" (substr $label 0 51) }}{{ end -}}
+  {{- $img = $img | images.Filter (images.Text $label (dict "font" $font "color" "#3d4048" "size" 32 "x" 80 "y" 444)) -}}
+  {{- $result = $img.Permalink -}}
+{{- end -}}
+{{- return $result -}}

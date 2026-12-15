@@ -1,14 +1,14 @@
 ---
 title: Privacy Policy
 linkTitle: Privacy
-description: How Backend Bootcamp uses Google Analytics, Google Search Console and your browser's local storage, what data is collected, and how to withdraw consent.
+description: How Backend Bootcamp uses Google Analytics, Google Search Console and your browser's local storage, what data is collected, and how to opt out.
 url: /privacy/
-lastmod: 2026-11-25
+lastmod: 2026-12-15
 ---
 
-*Last updated: 25 November 2026.*
+*Last updated: 15 December 2026.*
 
-This policy explains what data Backend Bootcamp (backendbootcamp.online) collects, why, and the choices you have. It is written in plain language. The short version: the site stores your lesson progress in your own browser, and with your permission uses Google Analytics to count visits. The site has no accounts, no ads and no tracking pixels.
+This policy explains what data Backend Bootcamp (backendbootcamp.online) collects, why, and the choices you have. It is written in plain language. The short version: the site stores your lesson progress in your own browser, and uses Google Analytics on every visit to count visits. The site has no accounts, no ads and no tracking pixels.
 
 ## Who is responsible
 
@@ -19,7 +19,7 @@ Cristian Curteanu runs Backend Bootcamp and is the controller of the data descri
 | What | Purpose | Needs your consent | Where the data goes |
 |---|---|---|---|
 | Browser storage and one first-party cookie (consent, theme, lesson progress) | Make the site work the way you left it | No, it is strictly necessary for features you use | Stays in your browser. Never sent to us. |
-| Google Analytics | Count visits and see which pages help | Yes | Google |
+| Google Analytics | Count visits and see which pages help | No, we rely on legitimate interests. You can object, see below. | Google |
 | Google Search Console | Learn how the site appears in Google Search | Not applicable, it collects nothing from you on this site | Google |
 | Google Fonts | Display the site's typefaces | No, it is needed to render the page | Google |
 | Newsletter form (Substack) | Send you new posts, only if you subscribe | Yes, by submitting the form | Substack |
@@ -30,8 +30,8 @@ The site uses your browser's storage to remember how you use it. This data is cr
 
 | Key | Storage | What it holds | How long |
 |---|---|---|---|
-| `bb:consent:v1` | Local storage | Your cookie choice and the date you made it | Until you clear site data or change your choice |
-| `bb_consent` | First-party cookie | A backup copy of your cookie choice, so the banner is not shown again if local storage is unavailable | 1 year |
+| `bb:consent:v1` | Local storage | That you accepted this notice, and the date | Until you clear site data |
+| `bb_consent` | First-party cookie | A backup copy of your acceptance, so the notice is not shown again if local storage is unavailable | 1 year |
 | `bb:theme` | Local storage | Light or dark theme, if you chose one | Until you clear site data |
 | `bb:progress:v1` | Session storage | Lessons you marked complete, checklist ticks, quiz answers and the last lesson you opened | Until you close the browser tab |
 
@@ -39,11 +39,11 @@ Because progress lives in session storage, it is deleted when you close the tab.
 
 ## Google Analytics
 
-With your consent, Backend Bootcamp uses Google Analytics 4, a service of Google LLC and, for visitors in the European Economic Area, Google Ireland Limited. It tells us how many people visit, which pages they read and how they found the site, so we can improve the tutorials.
+Backend Bootcamp uses Google Analytics 4 on every visit, a service of Google LLC and, for visitors in the European Economic Area, Google Ireland Limited. It tells us how many people visit, which pages they read and how they found the site, so we can improve the tutorials.
 
-**Nothing from Google Analytics loads or runs until you click "Accept all" or enable Analytics under "Customize" in the consent banner.** If you choose "Necessary only", no analytics script is requested and no analytics cookies are set.
+**Google Analytics loads as soon as a page opens.** The notice at the bottom of the page tells you this, and you accept it with the "Accept" button. There is no setting in the notice to turn analytics off. To opt out, see below.
 
-When you accept, Google Analytics:
+Google Analytics:
 
 - sets the cookies `_ga` and `_ga_<container ID>`, which distinguish visitors and sessions. Both expire after up to two years;
 - receives your page views, the pages you visit, approximate location (city or country level), device and browser type, screen size, language, referring site and the time you spend on pages;
@@ -51,9 +51,9 @@ When you accept, Google Analytics:
 
 We do not send your name, email address or lesson progress to Google Analytics. Analytics data is processed by Google, including on servers outside your country, under Google's terms and its safeguards for international transfers. Event-level data is kept for the retention period configured in our Google Analytics property, which is never longer than 14 months. See [How Google uses information from sites that use its services](https://policies.google.com/technologies/partner-sites) and [Google's privacy policy](https://policies.google.com/privacy).
 
-**Legal basis:** your consent (Article 6(1)(a) GDPR). You can withdraw it at any time, and withdrawing is as easy as giving it.
+**Legal basis:** our legitimate interest in understanding how the tutorials are used and improving them (Article 6(1)(f) GDPR). You have the right to object at any time.
 
-**Opt out another way:** you can also install Google's [Analytics opt-out browser add-on](https://tools.google.com/dlpage/gaoptout).
+**How to opt out:** install Google's [Analytics opt-out browser add-on](https://tools.google.com/dlpage/gaoptout), use a browser or extension that blocks analytics, or ask us to handle your objection through the contact details above.
 
 ## Google Search Console
 
@@ -77,11 +77,11 @@ Pages link to other sites such as GitHub, LinkedIn and X. Those sites have their
 
 ## Your choices and rights
 
-- **Change your cookie choice any time:** use "Cookie settings" in the footer of every page.
+- **Opt out of analytics:** use the browser add-on or blocker described in the Google Analytics section.
 - **Delete browser storage:** clear this site's data in your browser settings.
-- **Your rights.** Depending on where you live, you may have the right to access, correct or delete personal data we hold, to object to or restrict its processing, to withdraw consent, and to complain to your local data protection authority. Because analytics data is held in Google Analytics and cannot be linked back to you by us, we can usually only act on a request by deleting data tied to your `_ga` client identifier if you share it with us.
+- **Your rights.** Depending on where you live, you may have the right to access, correct or delete personal data we hold, to object to or restrict its processing, to object, and to complain to your local data protection authority. Because analytics data is held in Google Analytics and cannot be linked back to you by us, we can usually only act on a request by deleting data tied to your `_ga` client identifier if you share it with us.
 - **Children.** Backend Bootcamp is not directed at children under 16, and we do not knowingly collect their data.
 
 ## Changes to this policy
 
-When this policy changes in a way that affects your data, we update the date at the top and ask for your consent again if needed. Earlier versions are available in the site's [Git history](https://github.com/CristianCurteanu/backend-bootcamp/commits/main/content/privacy.md).
+When this policy changes in a way that affects your data, we update the date at the top and show the notice again. Earlier versions are available in the site's [Git history](https://github.com/CristianCurteanu/backend-bootcamp/commits/main/content/privacy.md).

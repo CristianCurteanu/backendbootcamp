@@ -1,7 +1,7 @@
 ---
 title: 'Functions'
 linkTitle: 'Functions'
-description: 'Arguments, return values, scope and small reusable pieces.'
+description: 'Arguments, return values, scope, lambdas, iterators and generators: small reusable pieces and lazy data processing.'
 weight: 4
 ---
 
@@ -22,4 +22,9 @@ Here is what this section covers:
   {{< card link="03-return-statements" title="03. Return Statements" icon="document-duplicate" >}}
   {{< card link="04-variable-scope" title="04. Variable Scope" icon="document-duplicate" >}}
   {{< card link="05-lambda-functions" title="05. Lambda Functions" icon="document-duplicate" >}}
+  {{< card link="06-advanced-lambda-patterns" title="06. Advanced Lambda Patterns" icon="document-duplicate" >}}
+  {{< card link="07-iterators" title="07. Iterators and Iterables" icon="document-duplicate" >}}
+  {{< card link="08-generators" title="08. Generators and yield" icon="document-duplicate" >}}
+  {{< card link="09-generator-expressions-and-pipelines" title="09. Generator Expressions and Pipelines" icon="document-duplicate" >}}
+  {{< card link="10-advanced-generators" title="10. Advanced Generators" icon="document-duplicate" >}}
 {{< /cards >}}

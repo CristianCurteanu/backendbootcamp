@@ -15,11 +15,71 @@
     </dl>
   </header>
 </div>
+{{- /*
+  Track sections, driven by the track's _index.md front matter (same shape as the learning map):
+
+  sections:
+    - title: Core language            # section heading
+      description: One sentence.
+      per_line: 2                     # cards per line on wide screens (1-4, default 2)
+      tutorials:
+        - title: Python Fundamentals
+          folder: python-fundamentals # optional; default is urlize(title)
+          description: One line.      # only shown for tutorials that are not live yet
+
+  A tutorial is live when content/tutorials/<track>/<folder>/ exists; otherwise it shows as "Soon".
+  Live tutorials that no section lists are shown under "More tutorials". Without `sections`, all
+  tutorials are shown in one grid.
+*/ -}}
+{{- if $p.Params.sections }}
+{{- $listed := slice }}
+{{- range $p.Params.sections }}{{ range .tutorials }}{{ $listed = $listed | append (.folder | default (urlize .title)) }}{{ end }}{{ end }}
+{{- range $i, $sec := $p.Params.sections }}
+{{- $cols := int ($sec.per_line | default 2) }}
+{{- if lt $cols 1 }}{{ $cols = 1 }}{{ end }}{{ if gt $cols 4 }}{{ $cols = 4 }}{{ end }}
+<section class="wrap pb-6 pt-10" aria-labelledby="track-section-{{ add $i 1 }}">
+  <header class="mb-5 flex max-w-[720px] flex-col gap-1">
+    <h2 id="track-section-{{ add $i 1 }}" class="font-display text-[26px] font-extrabold tracking-[-0.02em]">{{ $sec.title }}</h2>
+    {{- with $sec.description }}<p class="text-base text-ink2">{{ . }}</p>{{ end }}
+  </header>
+  <ul class="map-grid" style="--cols: {{ $cols }}">
+    {{- range $sec.tutorials }}
+    {{- $folder := .folder | default (urlize .title) }}
+    {{- $page := $p.GetPage $folder }}
+    <li class="flex">
+      {{- if $page }}
+      <div class="flex w-full flex-col [&>a]:flex-1">{{ partial "components/tutorial-card.html" (dict "page" $page "cta" "Open the outline") }}</div>
+      {{- else }}
+      <div class="flex w-full flex-col gap-3 rounded-2xl border border-line bg-panel p-7">
+        <div class="flex items-start justify-between gap-3">
+          <strong class="font-display text-[24px] font-extrabold leading-[1.15] tracking-[-0.02em]">{{ .title }}</strong>
+          <span class="shrink-0 rounded-full border border-line-strong px-2.5 py-px font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Soon</span>
+        </div>
+        {{- with .description }}<p class="text-[15px] text-muted">{{ . }}</p>{{ end }}
+      </div>
+      {{- end }}
+    </li>
+    {{- end }}
+  </ul>
+</section>
+{{- end }}
+{{- $extra := slice }}
+{{- range $tutorials }}{{ if not (in $listed (path.Base .Path)) }}{{ $extra = $extra | append . }}{{ end }}{{ end }}
+{{- if $extra }}
+<section class="wrap pb-6 pt-10" aria-labelledby="track-section-more">
+  <h2 id="track-section-more" class="mb-5 font-display text-[26px] font-extrabold tracking-[-0.02em]">More tutorials</h2>
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(min(480px,100%),1fr))] gap-5">
+    {{- range $extra }}{{ partial "components/tutorial-card.html" (dict "page" . "cta" "Open the outline") }}{{ end }}
+  </div>
+</section>
+{{- end }}
+{{- else }}
 <section class="wrap pb-6 pt-8" aria-labelledby="tutorials-title">
   <h2 id="tutorials-title" class="sr-only">Tutorials in this track</h2>
   <div class="grid grid-cols-[repeat(auto-fit,minmax(min(480px,100%),1fr))] gap-5">
     {{- range $tutorials }}{{ partial "components/tutorial-card.html" (dict "page" . "cta" "Open the outline") }}{{ end }}
   </div>
 </section>
+{{- end }}
 {{- with $p.Content }}<div class="wrap pt-12"><div class="prose-bb max-w-[760px]">{{ . }}</div></div>{{ end }}
 <div class="wrap max-w-[920px] pb-6">{{ partial "components/faq.html" $p.Params.faq }}</div>

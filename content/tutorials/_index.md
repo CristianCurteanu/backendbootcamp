@@ -132,5 +132,5 @@ faq:
   - q: What is the 4-part framework?
     a: Every lesson is built from four parts. The Concept explains why a feature exists. The Code builds it step by step. The Operations part covers running and debugging it. The Impact part measures what changed.
   - q: Which tutorials are available now?
-    a: Python Fundamentals and the Python Standard Library are live. Every other path on the map, from computer science fundamentals to the Mastery specializations, is releasing soon.
+    a: Computer Science Fundamentals, Operating Systems, Network and Web Protocols, Python (Fundamentals, the Standard Library, FastAPI, Django and Flask), Node.js and Go are live. Every other path on the map is releasing soon.
 ---
